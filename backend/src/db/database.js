@@ -15,7 +15,8 @@ function createDatabase(filename = ':memory:') {
   '004_create_child_accounts.sql',
   '005_create_child_specialist_links.sql',
   '006_create_events.sql',
-  '007_create_documents.sql'
+  '007_create_documents.sql',
+  '008_create_document_specialist_permissions.sql'
 ];
 
     db.transaction(() => {
