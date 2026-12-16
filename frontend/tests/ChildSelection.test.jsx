@@ -42,7 +42,7 @@ function childrenResponse(items) {
 beforeEach(() => {
   fetchMock = vi.fn()
   vi.stubGlobal('fetch', (url, options) => {
-    if (url.startsWith('/api/events?')) {
+    if (url.startsWith('/api/events?') || url.startsWith('/api/events/upcoming?')) {
       return Promise.resolve({ ok: true, json: async () => ({ events: [] }) })
     }
     return fetchMock(url, options)

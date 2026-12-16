@@ -21,7 +21,7 @@ test('shows loading and then displays the linked child', async () => {
     resolveRequest = resolve
   })
   vi.stubGlobal('fetch', vi.fn(url => {
-    if (url.startsWith('/api/events?')) {
+    if (url.startsWith('/api/events?') || url.startsWith('/api/events/upcoming?')) {
       return Promise.resolve({ ok: true, json: async () => ({ events: [] }) })
     }
     return pendingRequest
@@ -80,7 +80,7 @@ test('opens a linked child’s tasks and reloads the list after assigning a task
   ]
   let savedTask
   const fetchMock = vi.fn(async (url, options) => {
-    if (url.startsWith('/api/events?')) return { ok: true, json: async () => ({ events: [] }) }
+    if (url.startsWith('/api/events?') || url.startsWith('/api/events/upcoming?')) return { ok: true, json: async () => ({ events: [] }) }
     let data
     switch (url) {
       case '/api/specialists/me/children': data = { children }; break
