@@ -123,6 +123,7 @@ test('refreshes activities after creating an event', async () => {
 
   await panel().findByText('No upcoming activities.')
 
+  fireEvent.click(screen.getByText('+ Add activity'))
   const form = screen.getByRole('form', {
     name: 'Add an event',
   })

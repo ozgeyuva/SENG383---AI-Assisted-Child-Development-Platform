@@ -23,7 +23,7 @@ test('shows an error without submitting when passwords differ', async () => {
     await user.type(screen.getByLabelText(/^password$/i), 'Demo1234!')
     await user.type(screen.getByLabelText(/confirm password/i), 'Demo1234!DIFFERENT')
 
-    await user.click(screen.getByRole('button', { name: /Register/i }))
+    await user.click(screen.getByRole('button', { name: /^sign up$/i }))
 
     expect(screen.getByRole('alert')).toHaveTextContent(/passwords do not match/i)
     expect(fetchMock).not.toHaveBeenCalled()
@@ -56,7 +56,7 @@ test('shows a duplicate-email error and preserves form values', async () => {
     'Demo1234!'
   )
 
-  await user.click(screen.getByRole('button', { name: /register/i }))
+  await user.click(screen.getByRole('button', { name: /^sign up$/i }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Email already exists'
@@ -66,7 +66,7 @@ test('shows a duplicate-email error and preserves form values', async () => {
   expect(screen.getByLabelText(/email/i)).toHaveValue(
     'parent@example.test'
   )
-  expect(screen.getByRole('button', { name: /register/i })).toBeEnabled()
+  expect(screen.getByRole('button', { name: /^sign up$/i })).toBeEnabled()
 })
 
 test.each(['parent', 'specialist'])(
@@ -101,7 +101,7 @@ test.each(['parent', 'specialist'])(
       role
     )
 
-    await user.click(screen.getByRole('button', { name: /register/i }))
+    await user.click(screen.getByRole('button', { name: /^sign up$/i }))
 
     expect(await screen.findByRole('status')).toHaveTextContent(
       /account created successfully/i

@@ -83,7 +83,7 @@ test('returns to login after logout from a child account', async () => {
   )
 
   expect(
-    screen.getByRole('heading', { name: /welcome back/i })
+    screen.getByRole('heading', { name: /^log in$/i })
   ).toBeInTheDocument()
   expect(screen.queryByText('My Dashboard')).not.toBeInTheDocument()
 })
@@ -117,13 +117,14 @@ test('shows a read-only calendar for a linked child account', async () => {
   ).toBeInTheDocument()
 
   expect(
-    await screen.findAllByText('No scheduled activities')
+    await screen.findAllByRole('button', { name: /, 0 activities/ })
   ).toHaveLength(7)
 
   expect(
     screen.queryByRole('button', { name: /add event/i })
   ).not.toBeInTheDocument()
 
+  expect(screen.getByText('No scheduled activities')).toBeInTheDocument()
   expect(fetchMock).toHaveBeenCalledWith(
     '/api/events/upcoming?childId=1',
     expect.objectContaining({

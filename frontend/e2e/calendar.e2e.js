@@ -24,8 +24,9 @@ test('a parent creates an event and a child views a read-only calendar', async (
   const monday = calendar.getByRole('heading', { name: /Monday ·/ })
   await expect(monday).toBeVisible()
 
-  const eventDate = (await monday.innerText()).split(' · ')[1]
+  const eventDate = await monday.locator('time').getAttribute('datetime')
 
+  await page.getByText('+ Add activity', { exact: true }).click()
   const form = page.getByRole('form', { name: 'Add an event' })
 
   await form.getByLabel('Title').fill('Math Class')
@@ -40,7 +41,7 @@ test('a parent creates an event and a child views a read-only calendar', async (
   ).toBeVisible()
 
   const mondaySection = calendar.locator('section').filter({
-    hasText: 'Monday ·',
+    has: page.getByRole('heading', { name: /Monday ·/ }),
   })
 
   await expect(mondaySection).toContainText('Math Class')
@@ -81,7 +82,13 @@ test('a parent creates an event and a child views a read-only calendar', async (
 
   await calendar.getByRole('button', { name: 'Next week' }).click()
 
-  await expect(mondaySection).toContainText('Math Class')
-  await expect(mondaySection).toContainText('14:30')
-  await expect(mondaySection).toContainText('School')
+  const day = calendar.getByRole('button', { name: eventDate + ', 1 activity' })
+  await day.click()
+  await expect(calendar.getByRole('listitem')).toContainText('Math Class')
+  await expect(calendar.getByRole('listitem')).toContainText('14:30')
+  await expect(calendar.getByRole('listitem')).toContainText('School')
+  await calendar.getByRole('button', { name: 'Month', exact: true }).click()
+  const month = page.getByRole('region', { name: 'Monthly schedule' })
+  await expect(month.getByRole('listitem')).toContainText('Math Class')
+  await expect(month.getByRole('button', { pressed: true, name: new RegExp(eventDate) })).toBeVisible()
 })
