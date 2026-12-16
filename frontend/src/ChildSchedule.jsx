@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import EventForm from './EventForm'
+import UpcomingEvents from './UpcomingEvents'
 import WeeklyCalendar from './WeeklyCalendar'
 
 export default function ChildSchedule({ childId, token }) {
@@ -12,7 +13,18 @@ export default function ChildSchedule({ childId, token }) {
         token={token}
         onCreated={() => setRefresh(value => value + 1)}
       />
-      <WeeklyCalendar childId={childId} token={token} refresh={refresh} />
+
+      <UpcomingEvents
+        key={childId + ':' + refresh}
+        childId={childId}
+        token={token}
+      />
+
+      <WeeklyCalendar
+        childId={childId}
+        token={token}
+        refresh={refresh}
+      />
     </>
   )
 }
