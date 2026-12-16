@@ -1,6 +1,8 @@
 import logo from './assets/lumi-logo.png';
+import WeeklyCalendar from './WeeklyCalendar'
+import UpcomingEvents from './UpcomingEvents'
 
-function ChildDashboard({ user }) {
+function ChildDashboard({ user, token }) {
     const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ')
 
     return (
@@ -17,6 +19,24 @@ function ChildDashboard({ user }) {
                     Welcome to your Lumi account.
                 </p>
             </section>
+            {user.childId ? (
+                <section className="welcome-card">
+                    <h2>My Calendar</h2>
+
+                    <UpcomingEvents
+                        childId={user.childId}
+                        token={token}
+                    />
+
+                    <WeeklyCalendar
+                        childId={user.childId}
+                        token={token}
+                        refresh={0}
+                    />
+                </section>
+            ) : (
+                <p>No child profile linked to this account.</p>
+            )}
         </main>
     )
 }

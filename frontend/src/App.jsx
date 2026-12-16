@@ -99,7 +99,7 @@ function SessionApp({ user = null, token = null }) {
         token={session.token}
       />
     ) : session.user.role === 'child' ? (
-      <ChildDashboard user={session.user} />
+      <ChildDashboard user={session.user} token={session.token} />
     ) : (
       <main className="dashboard">
         <p role="alert">This account role is not supported.</p>
