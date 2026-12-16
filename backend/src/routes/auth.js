@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const express = require('express');
 const bcrypt = require('bcryptjs');
+const { findChildIdForUser } = require('../db/childAccounts');
 
 function createAuthRouter(db, { jwtSecret } = {}) {
     const router = express.Router();
@@ -94,7 +95,10 @@ function createAuthRouter(db, { jwtSecret } = {}) {
                     first_name: user.first_name,
                     last_name: user.last_name,
                     email: user.email,
-                    role: user.role
+                    role: user.role,
+                    ...(user.role === 'child' && {
+                        childId: findChildIdForUser(db, user.id)
+                    })
                 } 
             });
         } catch (error) {

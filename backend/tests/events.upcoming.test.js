@@ -69,3 +69,56 @@ test('revokes access immediately after unlinking', async () => {
     db.exec('DELETE FROM child_specialist_links');
     await get(path + '?childId=1', 2).expect(403);
 });
+
+test('allows a child to view their own weekly calendar', async () => {
+    db.exec(`
+        INSERT INTO events (child_id, title, event_date, event_time, category)
+        VALUES (1, 'Math Class', '2026-12-17', '10:00', 'School');
+    `);
+
+    const response = await get(
+        '/api/events?childId=1&weekStart=2026-12-14', 3
+    ).expect(200);
+
+    expect(response.body.events).toHaveLength(1);
+    expect(response.body.events[0].title).toBe('Math Class');
+});
+
+test('prevents a child from viewing another child’s calendar', async () => {
+    await get(
+        '/api/events?childId=2&weekStart=2026-12-14', 3
+    ).expect(403);
+});
+
+test('prevents a child from creating calendar events', async () => {
+    const token = jwt.sign(
+        { role: 'child' },
+        jwtSecret,
+        { subject: '3', expiresIn: '1h' }
+    );
+
+    await request(app)
+        .post('/api/events')
+        .set('Authorization', 'Bearer ' + token)
+        .send({
+            child_id: 1,
+            title: 'Unauthorized Event',
+            event_date: '2026-12-18',
+            event_time: '12:00',
+            category: 'School'
+        })
+        .expect(403);
+
+    const result = db.prepare('SELECT COUNT(*) AS count FROM events').get();
+    expect(result.count).toBe(0);
+});
+
+test('revokes calendar access when the child account is unlinked', async () => {
+    db.exec('DELETE FROM child_accounts WHERE user_id = 3');
+
+    await get(
+        '/api/events?childId=1&weekStart=2026-12-14', 3
+    ).expect(403);
+
+    await get('/api/events/upcoming?childId=1', 3).expect(403);
+});
