@@ -84,7 +84,7 @@ export default function WeeklyCalendar({ childId, token, refresh }) {
         return (
           <section key={date}>
             <h4>{day} · {date}</h4>
-            {dayEvents.length > 0 && (
+            {dayEvents.length > 0 ? (
               <ul>
                 {dayEvents.map(event => (
                   <li key={event.id}>
@@ -95,6 +95,8 @@ export default function WeeklyCalendar({ childId, token, refresh }) {
                 </li>
                 ))}
               </ul>
+            ) : (
+              <p>No scheduled activities</p>
             )}
           </section>
         )

@@ -154,6 +154,8 @@ test('uses the child selected on the dashboard and the current session token', a
   const parent = { id: 1, role: 'parent', first_name: 'Demo', last_name: 'Parent' }
   let savedTask = null
   fetchMock.mockImplementation(async url => {
+    if (url.startsWith('/api/events?')) return response({ events: [] })
+    if (url.endsWith('/specialists')) return response({ specialists: [] })
     if (url === '/api/children') return response({ children: [
       { id: 10, first_name: 'Deniz', last_name: 'Demo', grade: '4' },
       { id: 11, first_name: 'Ece', last_name: 'Demo', grade: '3' },
