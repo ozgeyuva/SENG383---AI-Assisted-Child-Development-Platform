@@ -1,24 +1,25 @@
-import logo from './assets/lumi-logo.png';
+import logo from './assets/lumi-logo.png'
+import ChildSchedule from './ChildSchedule'
 
-function ChildDashboard({ user }) {
-    const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ')
-
-    return (
-        <main className="dashboard">
-            <header className="dashboard-header">
-                <img className="brand-logo" src={logo} alt="Lumi" />
-                <span className="account-label">My Dashboard</span>
-            </header>
-
-            <section className="welcome-card">
-                <p className="eyebrow">A little support, every day</p>
-                <h1>Welcome, {fullName}!</h1>
-                <p className="intro">
-                    Welcome to your Lumi account.
-                </p>
-            </section>
-        </main>
-    )
+export default function ChildDashboard({ user, token, onLogout }) {
+  const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ')
+  return (
+    <main className="program-child">
+      <header>
+        <img src={logo} alt="Lumi" />
+        <span>My Dashboard</span>
+        <button onClick={onLogout}>Logout</button>
+      </header>
+      <div>
+        <h1>Welcome, {fullName}!</h1>
+        {user.childId ? (
+          <>
+            <h2>My Calendar</h2>
+            <p>Choose a day to see your activities.</p>
+            <ChildSchedule key={user.childId} childId={user.childId} token={token} readOnly />
+          </>
+        ) : <p>No child profile linked to this account.</p>}
+      </div>
+    </main>
+  )
 }
-
-export default ChildDashboard

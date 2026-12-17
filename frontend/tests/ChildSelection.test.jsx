@@ -41,7 +41,12 @@ function childrenResponse(items) {
 
 beforeEach(() => {
   fetchMock = vi.fn()
-  vi.stubGlobal('fetch', fetchMock)
+  vi.stubGlobal('fetch', (url, options) => {
+    if (url.startsWith('/api/events?') || url.startsWith('/api/events/upcoming?')) {
+      return Promise.resolve({ ok: true, json: async () => ({ events: [] }) })
+    }
+    return fetchMock(url, options)
+  })
 })
 
 afterEach(() => {
@@ -73,6 +78,7 @@ test('loads children and opens tasks for the selected child', async () => {
   await user.selectOptions(selector, '10')
 
   expect(selector.value).toBe('10')
+  expect(await screen.findAllByText('No scheduled activities')).toHaveLength(7)
   expect(openTasks.disabled).toBe(false)
 
   // Change the selection before opening the child's page.
@@ -143,9 +149,28 @@ test('clears selection and old children when the account changes', async () => {
     first_name: 'Ada',
   }
 
-  fetchMock
-    .mockResolvedValueOnce(childrenResponse(children))
-    .mockResolvedValueOnce(childrenResponse([otherChild]))
+  fetchMock.mockImplementation(async (url, options) => {
+    if (url === '/api/children/10/specialists') {
+      return {
+        ok: true,
+        json: async () => ({ specialists: [] }),
+      }
+    }
+
+    if (url === '/api/children') {
+      const token = options.headers.Authorization
+
+      if (token === 'Bearer parent-token') {
+        return childrenResponse(children)
+      }
+
+      if (token === 'Bearer other-parent-token') {
+        return childrenResponse([otherChild])
+      }
+    }
+
+    throw new Error(`Unexpected fetch request: ${url}`)
+  })
 
   const { rerender } = render(
     <App user={parent} token="parent-token" />

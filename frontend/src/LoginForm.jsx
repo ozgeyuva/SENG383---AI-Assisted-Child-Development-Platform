@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import logo from './assets/lumi-logo.png'
+import AuthLayout from './AuthLayout'
 
 function LoginForm({ onLogin, onRegister }) {
   const [email, setEmail] = useState('')
@@ -58,71 +58,35 @@ function LoginForm({ onLogin, onRegister }) {
   }
 
   return (
-    <main className="dashboard registration-page">
-      <header className="dashboard-header">
-        <img className="brand-logo" src={logo} alt="Lumi" />
-        <span className="account-label">Log in</span>
-      </header>
-
-      <section className="welcome-card">
-        <p className="eyebrow">A little support, every day</p>
-        <h1>Welcome back</h1>
-        <p className="intro">Log in to your Lumi account.</p>
-
-        <form
-          className="child-form registration-form login-form"
-          onSubmit={handleSubmit}
-          aria-busy={isSubmitting}
-        >
-          <fieldset disabled={isSubmitting}>
-            <legend>Login details</legend>
-
-            <label>
-              Email
-              <input
-                type="email"
-                name="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                autoComplete="username"
-                required
-              />
-            </label>
-
-            <label>
-              Password
-              <input
-                type="password"
-                name="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete="current-password"
-                required
-              />
-            </label>
-
-            <button type="submit" className="primary-button">
-              {isSubmitting ? 'Logging in...' : 'Log in'}
-            </button>
-          </fieldset>
-
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
-        </form>
-
-        <button
-          type="button"
-          className="secondary-button"
-          onClick={onRegister}
-          disabled={isSubmitting}
-        >
-          Create an account
-        </button>
-      </section>
-    </main>
+    <AuthLayout
+      title="Log in"
+      description="Follow your child’s routines and access reliable communication and AI-powered development suggestions between family, school, and experts."
+    >
+      <form onSubmit={handleSubmit} aria-busy={isSubmitting}>
+        <fieldset disabled={isSubmitting} aria-label="Login details">
+          <label>
+            Email
+            <input type="email" name="email" placeholder="example@email.com"
+              value={email} onChange={event => setEmail(event.target.value)}
+              autoComplete="username" required />
+          </label>
+          <label>
+            Password
+            <input type="password" name="password" value={password}
+              onChange={event => setPassword(event.target.value)}
+              autoComplete="current-password" required />
+          </label>
+          <button type="submit">
+            {isSubmitting ? 'Logging in...' : 'Log in'}
+          </button>
+        </fieldset>
+        {error && <p role="alert">{error}</p>}
+      </form>
+      <p className="auth-switch">
+        Don’t have an account?{' '}
+        <button type="button" onClick={onRegister} disabled={isSubmitting}>Sign up now.</button>
+      </p>
+    </AuthLayout>
   )
 }
 

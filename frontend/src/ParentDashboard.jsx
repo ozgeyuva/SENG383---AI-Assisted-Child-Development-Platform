@@ -1,90 +1,83 @@
 import { useChildSelection } from './ChildSelectionContext'
+import { useState } from 'react'
 import ChildSelector from './ChildSelector'
 import logo from './assets/lumi-logo.png'
+import LinkedSpecialists from './LinkedSpecialists'
+import ChildSchedule from './ChildSchedule'
 
-function ParentDashboard({ user,
-  token,
-  childrenVersion,
-  onAddChild,
-  onOpenTasks }) {
-  const { selectedChild } = useChildSelection()
-  const fullName = [user?.first_name, user?.last_name]
-    .filter(Boolean)
-    .join(' ')
-
+function MenuIcon({ path }) {
   return (
-    <main className="dashboard">
-      <header className="dashboard-header">
-        <img className="brand-logo" src={logo} alt="Lumi" />
-        <span className="account-label">Parent Dashboard</span>
-      </header>
-
-      <section className="welcome-card">
-        <p className="eyebrow">A little support, every day</p>
-
-        <h1>
-          {fullName ? `Welcome, ${fullName}!` : 'Welcome to Lumi!'}
-        </h1>
-
-        <p className="intro">
-          Support your child’s development, one step at a time.
-        </p>
-
-        {user && (
-          <dl className="account-details">
-            <div>
-              <dt>Name</dt>
-              <dd>{fullName}</dd>
-            </div>
-
-            <div>
-              <dt>Email</dt>
-              <dd>{user.email}</dd>
-            </div>
-          </dl>
-        )}
-      </section>
-
-      <section className="actions" aria-label="Parent actions">
-        <article className="action-card">
-         <h2>My Children</h2>
-<p>Create a profile for your child to get started.</p>
-
-<ChildSelector
-  key={childrenVersion}
-  token={token}
-/>
-
-          <button
-            type="button"
-            className="primary-button"
-            onClick={onAddChild}
-          >
-            + Add My Children
-          </button>
-        </article>
-
-        <article className="action-card">
-  <h2>Tasks</h2>
-
-  <p>
-    {selectedChild
-      ? `View tasks for ${selectedChild.first_name}.`
-      : 'Select a child to open their tasks page.'}
-  </p>
-          <button
-            type="button"
-            className="secondary-button"
-               onClick={onOpenTasks}
-    disabled={!selectedChild}
-          >
-            Open Child’s Tasks
-          </button>
-
-        </article>
-      </section>
-    </main>
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={path} />
+    </svg>
   )
 }
 
-export default ParentDashboard
+export default function ParentDashboard({ user, token, childrenVersion, onAddChild, onOpenTasks, onLogout, children }) {
+  const { selectedChild } = useChildSelection()
+  const [access, setAccess] = useState(false)
+  const showAccess = access && selectedChild && token
+  const name = [user.first_name, user.last_name].filter(Boolean).join(' ')
+  return (
+    <main className="program-shell">
+      <aside className="program-side">
+        <img src={logo} alt="Lumi" />
+        <ChildSelector key={childrenVersion} token={token} />
+        <nav aria-label="Parent actions">
+          <a href="#program" onClick={() => setAccess(false)}>
+            <MenuIcon path="M3 10l9-7 9 7v11H3ZM9 21v-7h6v7" />
+            Dashboard
+          </a>
+          <a href="#schedule" onClick={() => setAccess(false)} className={!showAccess && selectedChild ? 'active' : ''}>
+            <MenuIcon path="M3 5h18v16H3zM7 3v4m10-4v4M3 10h18" />
+            Programs
+          </a>
+          <button aria-label="Open Child’s Tasks" onClick={onOpenTasks} disabled={!selectedChild}>
+            <MenuIcon path="M3 3h18v18H3zM7 12l3 3 7-7" />
+            Tasks
+          </button>
+          {selectedChild && <a href="#specialists" className={showAccess ? "active" : ""} onClick={event => { event.preventDefault(); setAccess(true); window.scrollTo(0, 0) }}>
+            <MenuIcon path="M9 14l6-6m-4 0 3-3a4 4 0 0 1 6 6l-3 3m-4 2-3 3a4 4 0 0 1-6-6l3-3" />
+            Access Permission
+          </a>}
+          <button onClick={() => { setAccess(false); onAddChild() }}>
+            <MenuIcon path="M12 4v16M4 12h16" />
+            Add My Children
+          </button>
+        </nav>
+        <div className="program-account">
+          <b>{name}</b>
+          <span>{user.email}</span>
+          <button onClick={onLogout}>Logout</button>
+        </div>
+      </aside>
+      <div id="program">
+        <div hidden={!!showAccess}>
+        <header className="program-heading">
+          <small>Parent Dashboard</small>
+          <h1>{selectedChild ? selectedChild.first_name + '’s Program' : 'Welcome, ' + name + '!'}</h1>
+          <p>{selectedChild ? 'View weekly activities and upcoming events in one place.' : 'Choose a child or add a profile to see their schedule.'}</p>
+        </header>
+        {children}
+        <div id="schedule">
+          {selectedChild && token ? (
+            <ChildSchedule key={selectedChild.id} childId={selectedChild.id} token={token} />
+          ) : (
+            <section className="program-surface">
+              <h2>My Children</h2>
+              <p>Select a child to view programs, open tasks and manage specialist access.</p>
+              <button className="secondary-button" onClick={onAddChild}>Create a profile</button>
+            </section>
+          )}
+        </div>
+        </div>
+        {showAccess && (
+          <section id="specialists">
+            <LinkedSpecialists childName={selectedChild.first_name} key={selectedChild.id} childId={selectedChild.id} token={token} />
+          </section>
+        )}
+      </div>
+    </main>
+  )
+}
