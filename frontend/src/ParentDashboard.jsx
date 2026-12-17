@@ -6,6 +6,7 @@ import LinkedSpecialists from './LinkedSpecialists'
 import ChildSchedule from './ChildSchedule'
 import DocumentsPage from './DocumentsPage'
 import ChildTasksPage from './ChildTasksPage'
+import Observations from './Observations'
 import './ParentLayout.css'
 
 function MenuIcon({ path }) {
@@ -40,7 +41,8 @@ export default function ParentDashboard({
   const showAccess = view === 'access' && selectedChild && token
   const showDocuments = view === 'documents' && selectedChild && token
   const showTasks = view === 'tasks'
-  const showProgram = !showAccess && !showDocuments && !showTasks
+  const showInputs = view === 'inputs' && selectedChild && token
+  const showProgram = !showAccess && !showDocuments && !showTasks && !showInputs
 
   const name = [user.first_name, user.last_name]
     .filter(Boolean)
@@ -101,6 +103,21 @@ export default function ParentDashboard({
 
           {selectedChild && (
             <a
+              href="#expert-inputs"
+              className={showInputs ? 'active' : ''}
+              aria-current={showInputs ? 'page' : undefined}
+              onClick={event => {
+                event.preventDefault()
+                navigate('inputs')
+              }}
+            >
+              <MenuIcon path="M4 4h16v12H8l-4 4ZM8 9h8M8 12h5" />
+              Expert Inputs
+            </a>
+          )}
+
+          {selectedChild && (
+            <a
               href="#specialists"
               className={showAccess ? 'active' : ''}
               aria-current={showAccess ? 'page' : undefined}
@@ -150,6 +167,17 @@ export default function ParentDashboard({
             token={token}
             user={user}
           />
+        )}
+
+        {showInputs && (
+          <section id="expert-inputs">
+            <Observations
+              key={JSON.stringify([selectedChild.id, token])}
+              childId={selectedChild.id}
+              childName={selectedChild.first_name}
+              token={token}
+            />
+          </section>
         )}
 
         {showProgram && (

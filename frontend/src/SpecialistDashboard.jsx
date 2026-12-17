@@ -5,6 +5,7 @@ import logo from './assets/lumi-logo.png'
 import ChildSchedule from './ChildSchedule'
 import AssignedTasks from './AssignedTasks'
 import TaskSidebar from './TaskSidebar'
+import Observations from './Observations'
 import './Tasks.css'
 
 function SpecialistDashboard({ user, token, onLogout }) {
@@ -20,6 +21,7 @@ function SpecialistDashboard({ user, token, onLogout }) {
   const [taskPage, setTaskPage] = useState('Assigned Tasks')
   const [query, setQuery] = useState('')
   const [area, setArea] = useState('')
+  const [notesChildId, setNotesChildId] = useState(null)
   const hasAreas = children.some(child => child.development_area)
   const areaOf = child => hasAreas ? child.development_area : child.specialist_type
   const areas = [...new Set(children.map(areaOf).filter(Boolean))]
@@ -160,9 +162,21 @@ function SpecialistDashboard({ user, token, onLogout }) {
                     aria-pressed={child.id === selectedChildId}
                     onClick={() => { setSelectedChildId(child.id); setNewEntry(true); setView('tasks') }}
                   >
-                    Open Tasks
+                                        Open Tasks
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    aria-label={`Observations for ${child.first_name} ${child.last_name}`}
+                    aria-expanded={notesChildId === child.id}
+                    onClick={() => setNotesChildId(current => current === child.id ? null : child.id)}
+                  >
+                    Observations
                   </button>
                   </div>
+                  {notesChildId === child.id && (
+                    <Observations childId={child.id} childName={child.first_name} token={token} canCreate />
+                  )}
                 </li>
               ))}
             </ul>
