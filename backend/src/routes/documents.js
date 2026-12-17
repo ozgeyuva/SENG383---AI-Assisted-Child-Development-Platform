@@ -5,6 +5,7 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { createRequireAuth } = require('../middleware/auth');
 const { createRequireRole } = require('../middleware/access');
+const { getAccessibleDocument } = require('../db/documentAccess');
 const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
 
 function hasMatchingFileType(file) {
@@ -234,6 +235,80 @@ function createDocumentsRouter(db, options = {}) {
         return next(error);
       }
     }
+  );
+    function serveDocument(download) {
+    return (req, res, next) => {
+      const { documentId, childId } = req.params;
+
+      if (
+        !/^[1-9]\d*$/.test(documentId) ||
+        !Number.isSafeInteger(Number(documentId))
+      ) {
+        return res.status(400).json({ error: 'Invalid document ID' });
+      }
+
+      try {
+        const document = getAccessibleDocument(
+          db,
+          Number(documentId),
+          req.auth.userId
+        );
+
+        if (!document || document.child_id !== Number(childId)) {
+          return res.status(403).json({
+            error: 'Document is not accessible'
+          });
+        }
+
+        const storageKey = document.storage_key;
+
+        if (
+          storageKey === '.' ||
+          storageKey === '..' ||
+          path.basename(storageKey) !== storageKey ||
+          path.win32.basename(storageKey) !== storageKey
+        ) {
+          return res.status(404).json({ error: 'Document file not found' });
+        }
+
+        const filePath = path.join(uploadDirectory, storageKey);
+        const content = fs.readFileSync(filePath);
+        const filename = path.win32.basename(document.original_name);
+
+        res.attachment(filename);
+
+        if (!download) {
+          res.set(
+            'Content-Disposition',
+            res.get('Content-Disposition').replace(/^attachment/, 'inline')
+          );
+        }
+
+        res.type(document.mime_type);
+        res.set('Cache-Control', 'no-store');
+        res.set('X-Content-Type-Options', 'nosniff');
+
+        return res.status(200).send(content);
+      } catch (error) {
+        if (error.code === 'ENOENT') {
+          return res.status(404).json({ error: 'Document file not found' });
+        }
+
+        return next(error);
+      }
+    };
+  }
+
+  router.get(
+    '/:childId/documents/:documentId/view',
+    requireChildAccess,
+    serveDocument(false)
+  );
+
+  router.get(
+    '/:childId/documents/:documentId/download',
+    requireChildAccess,
+    serveDocument(true)
   );
   return router;
 }

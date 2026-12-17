@@ -19,15 +19,6 @@ function getAccessibleDocument(db, documentId, userId) {
             WHERE links.child_id = documents.child_id
               AND links.specialist_id = account.id
           )
-          AND (
-            documents.uploaded_by = account.id
-            OR EXISTS (
-              SELECT 1
-              FROM document_specialist_permissions AS permissions
-              WHERE permissions.document_id = documents.id
-                AND permissions.specialist_id = account.id
-            )
-          )
         )
       )
   `).get({ documentId, userId });
