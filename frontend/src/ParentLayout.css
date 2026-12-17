@@ -1,0 +1,66 @@
+main.program-shell.parent-shell {
+  min-height: 100vh;
+  background: #f3f6f2;
+}
+
+main.program-shell.parent-shell > .program-side {
+  min-width: 0;
+  background: white;
+}
+
+main.program-shell.parent-shell > #program {
+  min-width: 0;
+  width: 100%;
+}
+
+main.program-shell.parent-shell > #program > .srs-task-content {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+main.program-shell.parent-shell #specialists {
+  margin: 0;
+}
+
+@media (min-width: 861px) {
+  main.program-shell.parent-shell {
+    display: grid;
+    grid-template-columns: 17.7% minmax(0, 1fr);
+  }
+
+  main.program-shell.parent-shell > .program-side {
+    padding: 16px 10px;
+    gap: 16px;
+  }
+
+  main.program-shell.parent-shell > .program-side > img {
+    width: 58%;
+  }
+
+  main.program-shell.parent-shell > .program-side nav > * {
+    padding: 9px;
+    gap: 9px;
+    font-size: 13px;
+  }
+
+  main.program-shell.parent-shell .profile-choice {
+    font-size: 12px;
+  }
+
+  main.program-shell.parent-shell > #program {
+    padding: 2.55vw 2.8vw;
+  }
+}
+
+@media (max-width: 860px) {
+  main.program-shell.parent-shell {
+    display: block;
+  }
+
+  main.program-shell.parent-shell > #program {
+    padding: 20px 16px;
+  }
+}
