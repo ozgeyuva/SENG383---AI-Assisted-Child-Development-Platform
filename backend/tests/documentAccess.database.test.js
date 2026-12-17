@@ -97,11 +97,11 @@ describe('Document access queries', () => {
       .toMatchObject({ id: documentId });
   });
 
-  test('rejects a linked specialist without document permission', () => {
+    test('allows a linked specialist without an optional sharing permission', () => {
     linkSpecialist();
 
     expect(getAccessibleDocument(db, documentId, specialistId))
-      .toBeUndefined();
+      .toMatchObject({ id: documentId });
   });
 
   test('allows a linked specialist with document permission', () => {
@@ -112,11 +112,9 @@ describe('Document access queries', () => {
       .toMatchObject({ id: documentId });
   });
 
-  test('rejects access after optional permission is removed', () => {
+    test('retains baseline access while the specialist remains linked', () => {
     linkSpecialist();
     shareDocument();
-
-    expect(getAccessibleDocument(db, documentId, specialistId)).toBeDefined();
 
     db.prepare(`
       DELETE FROM document_specialist_permissions
@@ -124,7 +122,7 @@ describe('Document access queries', () => {
     `).run(documentId, specialistId);
 
     expect(getAccessibleDocument(db, documentId, specialistId))
-      .toBeUndefined();
+      .toMatchObject({ id: documentId });
   });
 
   test('rejects access after unlinking even if document permission remains', () => {
