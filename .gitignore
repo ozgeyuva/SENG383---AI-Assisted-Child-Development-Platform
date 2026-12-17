@@ -11,3 +11,4 @@ coverage/
 *.sqlite-journal
 
 .DS_Store
+/backend/data/uploads/
