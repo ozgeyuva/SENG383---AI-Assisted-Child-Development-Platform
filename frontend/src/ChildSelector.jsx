@@ -1,3 +1,4 @@
+import { profileAge } from './profileAge'
 import { useEffect, useState } from 'react'
 import { useChildSelection } from './ChildSelectionContext'
 
@@ -107,7 +108,17 @@ function ChildSelector({ token }) {
   }
 
   return (
-    <div className="child-selector">
+    <div className={'child-selector' + (selectedChild ? ' profile-choice' : '')}>
+      {selectedChild && (
+        <div aria-hidden="true" className="profile-line">
+          <span className="profile-avatar">{selectedChild.first_name[0]}{selectedChild.last_name[0]}</span>
+          <div>
+            <strong>{selectedChild.first_name} {selectedChild.last_name}</strong>
+            <small>{profileAge(selectedChild) != null && 'Age ' + profileAge(selectedChild) + ' · '}Grade {selectedChild.grade}</small>
+          </div>
+          <span>⌄</span>
+        </div>
+      )}
       <label htmlFor="selected-child">Select your child</label>
 
       <select

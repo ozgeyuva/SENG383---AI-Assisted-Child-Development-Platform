@@ -1,4 +1,5 @@
 import { useChildSelection } from './ChildSelectionContext'
+import { useState } from 'react'
 import ChildSelector from './ChildSelector'
 import logo from './assets/lumi-logo.png'
 import LinkedSpecialists from './LinkedSpecialists'
@@ -15,6 +16,8 @@ function MenuIcon({ path }) {
 
 export default function ParentDashboard({ user, token, childrenVersion, onAddChild, onOpenTasks, onLogout, children }) {
   const { selectedChild } = useChildSelection()
+  const [access, setAccess] = useState(false)
+  const showAccess = access && selectedChild && token
   const name = [user.first_name, user.last_name].filter(Boolean).join(' ')
   return (
     <main className="program-shell">
@@ -22,11 +25,11 @@ export default function ParentDashboard({ user, token, childrenVersion, onAddChi
         <img src={logo} alt="Lumi" />
         <ChildSelector key={childrenVersion} token={token} />
         <nav aria-label="Parent actions">
-          <a href="#program">
+          <a href="#program" onClick={() => setAccess(false)}>
             <MenuIcon path="M3 10l9-7 9 7v11H3ZM9 21v-7h6v7" />
             Dashboard
           </a>
-          <a href="#schedule" className={selectedChild ? 'active' : ''}>
+          <a href="#schedule" onClick={() => setAccess(false)} className={!showAccess && selectedChild ? 'active' : ''}>
             <MenuIcon path="M3 5h18v16H3zM7 3v4m10-4v4M3 10h18" />
             Programs
           </a>
@@ -34,11 +37,11 @@ export default function ParentDashboard({ user, token, childrenVersion, onAddChi
             <MenuIcon path="M3 3h18v18H3zM7 12l3 3 7-7" />
             Tasks
           </button>
-          {selectedChild && <a href="#specialists">
+          {selectedChild && <a href="#specialists" className={showAccess ? "active" : ""} onClick={event => { event.preventDefault(); setAccess(true); window.scrollTo(0, 0) }}>
             <MenuIcon path="M9 14l6-6m-4 0 3-3a4 4 0 0 1 6 6l-3 3m-4 2-3 3a4 4 0 0 1-6-6l3-3" />
-            Specialists
+            Access Permission
           </a>}
-          <button onClick={onAddChild}>
+          <button onClick={() => { setAccess(false); onAddChild() }}>
             <MenuIcon path="M12 4v16M4 12h16" />
             Add My Children
           </button>
@@ -50,6 +53,7 @@ export default function ParentDashboard({ user, token, childrenVersion, onAddChi
         </div>
       </aside>
       <div id="program">
+        <div hidden={!!showAccess}>
         <header className="program-heading">
           <small>Parent Dashboard</small>
           <h1>{selectedChild ? selectedChild.first_name + '’s Program' : 'Welcome, ' + name + '!'}</h1>
@@ -67,9 +71,10 @@ export default function ParentDashboard({ user, token, childrenVersion, onAddChi
             </section>
           )}
         </div>
-        {selectedChild && token && (
-          <section id="specialists" className="program-surface">
-            <LinkedSpecialists key={selectedChild.id} childId={selectedChild.id} token={token} />
+        </div>
+        {showAccess && (
+          <section id="specialists">
+            <LinkedSpecialists childName={selectedChild.first_name} key={selectedChild.id} childId={selectedChild.id} token={token} />
           </section>
         )}
       </div>

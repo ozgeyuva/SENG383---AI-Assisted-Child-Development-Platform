@@ -45,7 +45,7 @@ test('shows loading and then displays the linked child', async () => {
   })
 
   expect(await screen.findByRole('listitem'))
-    .toHaveTextContent('Deniz Demo · Grade 4 · Teacher')
+    .toHaveTextContent(/Deniz Demo.*Grade 4.*Teacher/)
   expect(await screen.findAllByText('No scheduled activities')).toHaveLength(7)
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
 })

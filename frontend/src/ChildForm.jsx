@@ -77,11 +77,11 @@ function ChildForm({ token, onClose, onCreated }) {
   }
 
   return (
-    <section className="child-form-panel" aria-labelledby="child-form-title">
+    <section className="child-form-panel profile-create" aria-labelledby="child-form-title">
       <h2 id="child-form-title">Add My Children</h2>
       <p className="intro">Enter your child’s profile details.</p>
 
-      <form className="child-form" onSubmit={handleSubmit}>
+      <form noValidate className="child-form" onSubmit={handleSubmit}>
         <fieldset disabled={saving}>
           <label>
             First name

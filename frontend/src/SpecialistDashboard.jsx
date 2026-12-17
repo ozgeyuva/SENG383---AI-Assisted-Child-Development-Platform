@@ -1,15 +1,26 @@
+import { profileAge } from './profileAge'
+import './Profiles.css'
 import { useEffect, useState } from 'react'
 import logo from './assets/lumi-logo.png'
 import ChildSchedule from './ChildSchedule'
 import ChildTaskPanel from './ChildTaskPanel'
 
-function SpecialistDashboard({ user, token }) {
+function SpecialistDashboard({ user, token, onLogout }) {
   const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ')
   const [children, setChildren] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [selectedChildId, setSelectedChildId] = useState(null)
+  const [query, setQuery] = useState('')
+  const [area, setArea] = useState('')
+  const hasAreas = children.some(child => child.development_area)
+  const areaOf = child => hasAreas ? child.development_area : child.specialist_type
+  const areas = [...new Set(children.map(areaOf).filter(Boolean))]
+  const visible = children.filter(child =>
+    (child.first_name + ' ' + child.last_name).toLowerCase().includes(query.trim().toLowerCase()) &&
+    (!area || areaOf(child) === area)
+  )
   const selectedChild = children.find(child => child.id === selectedChildId)
 
   useEffect(() => {
@@ -52,33 +63,42 @@ function SpecialistDashboard({ user, token }) {
   }
 
   return (
-    <main className="dashboard">
-      <header className="dashboard-header">
-        <img className="brand-logo" src={logo} alt="Lumi" />
-        <span className="account-label">Specialist Dashboard</span>
-      </header>
-
-      <section className="welcome-card">
-        <p className="eyebrow">A little support, every day</p>
-        <h1>Welcome, {fullName}!</h1>
-        <p className="intro">
-          Follow the development of children linked to your account.
-        </p>
-
-        <dl className="account-details">
-          <div>
-            <dt>Name</dt>
-            <dd>{fullName}</dd>
-          </div>
-          <div>
-            <dt>Email</dt>
-            <dd>{user.email}</dd>
-          </div>
-        </dl>
-      </section>
-
-      <section className="action-card" aria-labelledby="linked-children-heading">
-        <h2 id="linked-children-heading">Linked Children</h2>
+    <main className="support-view">
+      <aside>
+        <img src={logo} alt="Lumi" />
+        <div className="support-account">
+          <strong>Specialist workspace</strong>
+          <small>Specialist Dashboard</small>
+        </div>
+        <a href="#linked-children">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <circle cx="9" cy="7" r="4" /><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4a4 4 0 0 1 0 7m1 2q5 1 5 8" />
+          </svg>
+          My Children
+        </a>
+        <footer>
+          <h2>Welcome, {fullName}!</h2>
+          <small>{user.email}</small>
+          <button onClick={onLogout}>Logout</button>
+        </footer>
+      </aside>
+      <div className="support-content">
+        <strong>SPECIALIST</strong>
+        <h1>My Children</h1>
+        <p>View the children you support, all in one place.</p>
+        <div className="support-tools">
+          <input type="search" aria-label="Search children by name" placeholder="Search children by name"
+            value={query} onChange={event => setQuery(event.target.value)} />
+          <select aria-label="Development area or specialist type" value={area} onChange={event => setArea(event.target.value)}>
+            <option value="">{hasAreas ? 'All development areas' : 'All specialist types'}</option>
+            {areas.map(value => <option key={value}>{value}</option>)}
+          </select>
+        </div>
+      <section id="linked-children" className="profile-card" aria-label="Linked Children">
+        <div className="profile-line">
+          <h2>My Children</h2>
+          <span>{visible.length} {visible.length === 1 ? 'child' : 'children'}</span>
+        </div>
 
         {loading && <p role="status">Loading linked children...</p>}
 
@@ -95,12 +115,23 @@ function SpecialistDashboard({ user, token }) {
           children.length === 0 ? (
             <p>No children linked to your account yet.</p>
           ) : (
-            <ul>
-              {children.map(child => (
+            <>
+            <div className="support-row support-head">
+              <span>Child</span><span>Age / Grade</span><span>{hasAreas ? 'Development area' : 'Specialist type'}</span><span>Last entry</span>
+            </div>
+            <ul className="support-list">
+              {visible.map(child => (
                 <li key={child.id}>
-                  {child.first_name} {child.last_name}
-                  {' · '}Grade {child.grade}
-                  {' · '}{child.specialist_type}
+                  <div className="support-row">
+                    <strong><span className="profile-avatar" aria-hidden="true">{child.first_name[0]}{child.last_name[0]}</span>
+                      {child.first_name} {child.last_name}
+                    </strong>
+                    <span>{profileAge(child)} · Grade {child.grade}</span>
+                    <span data-label={hasAreas ? 'Development area' : 'Specialist type'}>{areaOf(child) || '—'}</span>
+                    <span>{child.last_entry_date || '—'}</span>
+                  </div>
+                  <div className="support-actions">
+                  {hasAreas && <small>{child.specialist_type}</small>}
                   <details>
                     <summary>Add an event for {child.first_name}</summary>
                     <ChildSchedule childId={child.id} token={token} />
@@ -115,9 +146,12 @@ function SpecialistDashboard({ user, token }) {
                   >
                     Open Tasks
                   </button>
+                  </div>
                 </li>
               ))}
             </ul>
+            <small>Showing {visible.length} of {children.length} children</small>
+            </>
           )
         )}
       </section>
@@ -127,6 +161,7 @@ function SpecialistDashboard({ user, token }) {
           <ChildTaskPanel child={selectedChild} token={token} />
         </section>
       )}
+      </div>
     </main>
   )
 }

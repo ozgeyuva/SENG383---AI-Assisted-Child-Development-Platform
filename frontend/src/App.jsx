@@ -80,7 +80,7 @@ function SessionApp({ user = null, token = null }) {
 
   return (
     <>
-    {session.user.role !== 'parent' && session.user.role !== 'child' && <div className="session-actions">
+    {session.user.role !== 'parent' && session.user.role !== 'child' && session.user.role !== 'specialist' && <div className="session-actions">
       <button
         type="button"
         className="secondary-button"
@@ -95,7 +95,8 @@ function SessionApp({ user = null, token = null }) {
         <ParentScreen onLogout={handleLogout} user={session.user} token={session.token} />
       </ChildSelectionProvider>
     ) : session.user.role === 'specialist' ? (
-            <SpecialistDashboard
+      <SpecialistDashboard
+        onLogout={handleLogout}
         key={sessionKey}
         user={session.user}
         token={session.token}
