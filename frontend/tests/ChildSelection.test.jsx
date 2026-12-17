@@ -87,7 +87,7 @@ test('loads children and opens tasks for the selected child', async () => {
 
   expect(
     screen.getByRole('heading', { level: 1 }).textContent
-  ).toContain('Ece Demo')
+  ).toContain('Ece’s Tasks')
 
   const [url, options] = fetchMock.mock.calls[0]
 

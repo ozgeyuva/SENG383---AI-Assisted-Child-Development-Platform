@@ -16,13 +16,12 @@ function ParentScreen({ user, token, onLogout }) {
 
   if (page === 'tasks') {
     return (
-      <>
-      <div className="session-actions"><button className="secondary-button" onClick={onLogout}>Logout</button></div>
       <ChildTasksPage
+        user={user}
+        onLogout={onLogout}
         token={token}
         onBack={() => setPage('dashboard')}
       />
-      </>
     )
   }
 

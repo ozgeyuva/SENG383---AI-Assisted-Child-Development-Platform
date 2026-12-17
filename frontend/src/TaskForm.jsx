@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 
 const emptyForm = { title: '', description: '', category: '', due_date: '' }
 
-function TaskForm({ childId, token, onCreated }) {
+function TaskForm({ childId, token, onCreated, children, entryPage = false }) {
   const [form, setForm] = useState({ ...emptyForm })
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
@@ -135,35 +135,37 @@ function TaskForm({ childId, token, onCreated }) {
   }
 
   return (
-    <form className="child-form task-form" aria-label="Assign a new task" onSubmit={handleSubmit} noValidate>
+    <form className={`child-form task-form${entryPage ? ' srs-entry-form' : ''}`} aria-label="Assign a new task" onSubmit={handleSubmit} noValidate>
       <fieldset disabled={saving || loading || !!categoryError}>
+        {entryPage && <label className="srs-entry-type">Entry type<select aria-label="Entry type" disabled><option>Task</option></select></label>}
         <label>
-          Title
-          <input name="title" value={form.title} onChange={handleChange} {...fieldProps('title')}
+          Task Title
+          <input name="title" aria-label="Title" value={form.title} onChange={handleChange} {...fieldProps('title')}
             placeholder="e.g., Read for 15 minutes" required />
         </label>
         {fieldError('title')}
         <label>
-          Description
-          <textarea name="description" value={form.description} onChange={handleChange} {...fieldProps('description')}
+          {entryPage ? 'Notes / Instructions' : 'Description'}
+          <textarea name="description" aria-label="Description" value={form.description} onChange={handleChange} {...fieldProps('description')}
             placeholder="Add task details..." rows={4} required />
         </label>
         {fieldError('description')}
         <label>
-          Category
-          <select name="category" value={form.category} onChange={handleChange} {...fieldProps('category')} required>
+          {entryPage ? 'Development area' : 'Category'}
+          <select name="category" aria-label="Category" value={form.category} onChange={handleChange} {...fieldProps('category')} required>
             <option value="">Select a category</option>
             {categories.map(category => <option key={category} value={category}>{category}</option>)}
           </select>
         </label>
         {fieldError('category')}
         <label>
-          Due date
-          <input type="date" name="due_date" value={form.due_date} onChange={handleChange} {...fieldProps('due_date')} required />
+          {entryPage ? 'Due date' : 'Date'}
+          <input type="date" name="due_date" aria-label="Due date" value={form.due_date} onChange={handleChange} {...fieldProps('due_date')} required />
         </label>
         {fieldError('due_date')}
       </fieldset>
-      <small>Initial status: Not Started</small>
+      {children}
+      <small className="srs-initial-status">Initial status: Not Started</small>
       {loading && <p role="status">Loading categories...</p>}
       {categoryError && <>
         <p className="form-error" role="alert">{categoryError}</p>

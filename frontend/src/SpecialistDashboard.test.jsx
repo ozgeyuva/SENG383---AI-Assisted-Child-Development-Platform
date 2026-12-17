@@ -100,11 +100,11 @@ test('opens a linked child’s tasks and reloads the list after assigning a task
   render(<SpecialistDashboard user={specialist} token="test-only-token" />)
 
   await user.click(await screen.findByRole('button', { name: 'Open tasks for Deniz Demo' }))
-  await screen.findByText(/^No tasks assigned yet/)
+  await screen.findByRole('option', { name: 'Academic' })
   const taskForm = () => within(screen.getByRole('form', { name: 'Assign a new task' }))
   await user.type(taskForm().getByLabelText('Title'), 'Deniz draft')
 
-  await user.click(screen.getByRole('button', { name: 'Open tasks for Ece Demo' }))
+  await user.selectOptions(screen.getByLabelText('Assign to child'), '11')
   await screen.findByRole('option', { name: 'Academic' })
   expect(taskForm().getByLabelText('Title')).toHaveValue('')
   await user.type(taskForm().getByLabelText('Title'), 'Practice reading')

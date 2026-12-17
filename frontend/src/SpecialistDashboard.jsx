@@ -3,7 +3,9 @@ import './Profiles.css'
 import { useEffect, useState } from 'react'
 import logo from './assets/lumi-logo.png'
 import ChildSchedule from './ChildSchedule'
-import ChildTaskPanel from './ChildTaskPanel'
+import AssignedTasks from './AssignedTasks'
+import TaskSidebar from './TaskSidebar'
+import './Tasks.css'
 
 function SpecialistDashboard({ user, token, onLogout }) {
   const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ')
@@ -12,6 +14,10 @@ function SpecialistDashboard({ user, token, onLogout }) {
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [selectedChildId, setSelectedChildId] = useState(null)
+  const [view, setView] = useState('children')
+  const [newEntry, setNewEntry] = useState(false)
+  const [taskNavigationVersion, setTaskNavigationVersion] = useState(0)
+  const [taskPage, setTaskPage] = useState('Assigned Tasks')
   const [query, setQuery] = useState('')
   const [area, setArea] = useState('')
   const hasAreas = children.some(child => child.development_area)
@@ -21,7 +27,7 @@ function SpecialistDashboard({ user, token, onLogout }) {
     (child.first_name + ' ' + child.last_name).toLowerCase().includes(query.trim().toLowerCase()) &&
     (!area || areaOf(child) === area)
   )
-  const selectedChild = children.find(child => child.id === selectedChildId)
+
 
   useEffect(() => {
     const controller = new AbortController()
@@ -62,6 +68,14 @@ function SpecialistDashboard({ user, token, onLogout }) {
     setAttempt(previous => previous + 1)
   }
 
+  if (view === 'tasks') return <main className="srs-task-shell">
+    <TaskSidebar specialist user={user} active={taskPage} onLogout={onLogout}
+      onNavigate={{ 'My Children': () => setView('children'), 'Assigned Tasks': () => { setNewEntry(false); setSelectedChildId(null); setTaskNavigationVersion(value => value + 1) },
+        'New Entry': () => { setNewEntry(true); setSelectedChildId(null); setTaskNavigationVersion(value => value + 1) } }} />
+    <div className="srs-task-content"><AssignedTasks key={JSON.stringify([selectedChildId, newEntry, token, taskNavigationVersion])}
+      children={children} token={token} user={user} initialChildId={selectedChildId} newEntry={newEntry} onPageChange={setTaskPage} /></div>
+  </main>
+
   return (
     <main className="support-view">
       <aside>
@@ -76,6 +90,8 @@ function SpecialistDashboard({ user, token, onLogout }) {
           </svg>
           My Children
         </a>
+        <button className="srs-specialist-nav" onClick={() => { setView('tasks'); setNewEntry(false) }}>Assigned Tasks</button>
+        <button className="srs-specialist-nav" disabled={!children.length} onClick={() => { setView('tasks'); setNewEntry(true) }}>+ New Entry</button>
         <footer>
           <h2>Welcome, {fullName}!</h2>
           <small>{user.email}</small>
@@ -142,7 +158,7 @@ function SpecialistDashboard({ user, token, onLogout }) {
                     className="secondary-button"
                     aria-label={`Open tasks for ${child.first_name} ${child.last_name}`}
                     aria-pressed={child.id === selectedChildId}
-                    onClick={() => setSelectedChildId(child.id)}
+                    onClick={() => { setSelectedChildId(child.id); setNewEntry(true); setView('tasks') }}
                   >
                     Open Tasks
                   </button>
@@ -155,12 +171,7 @@ function SpecialistDashboard({ user, token, onLogout }) {
           )
         )}
       </section>
-      {!loading && !error && selectedChild && (
-        <section aria-label={`Tasks for ${selectedChild.first_name} ${selectedChild.last_name}`}>
-          <h2>{selectedChild.first_name} {selectedChild.last_name}’s Tasks</h2>
-          <ChildTaskPanel child={selectedChild} token={token} />
-        </section>
-      )}
+
       </div>
     </main>
   )
