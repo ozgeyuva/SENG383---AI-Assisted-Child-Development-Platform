@@ -5,7 +5,35 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { createRequireAuth } = require('../middleware/auth');
 const { createRequireRole } = require('../middleware/access');
+const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
 
+function hasMatchingFileType(file) {
+  const extension = path.extname(file.originalname).toLowerCase();
+  const content = file.buffer;
+
+  switch (file.mimetype) {
+    case 'application/pdf':
+      return extension === '.pdf' &&
+        /^%PDF-[12]\.\d/.test(content.subarray(0, 8).toString('ascii'));
+
+    case 'image/png':
+      return extension === '.png' &&
+        content.length >= 8 &&
+        content.subarray(0, 8).equals(
+          Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+        );
+
+    case 'image/jpeg':
+      return ['.jpg', '.jpeg'].includes(extension) &&
+        content.length >= 3 &&
+        content[0] === 0xff &&
+        content[1] === 0xd8 &&
+        content[2] === 0xff;
+
+    default:
+      return false;
+  }
+}
 function createDocumentsRouter(db, options = {}) {
   const router = express.Router();
 
@@ -16,7 +44,7 @@ function createDocumentsRouter(db, options = {}) {
   const upload = multer({
     storage: multer.memoryStorage(),
     limits: {
-      fileSize: 10 * 1024 * 1024,
+    fileSize: MAX_DOCUMENT_SIZE + 1,
       files: 1,
       fields: 1,
       parts: 2
@@ -113,10 +141,16 @@ function createDocumentsRouter(db, options = {}) {
         return res.status(400).json({ error: 'A nonempty file is required' });
       }
 
-      const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
+            if (req.file.size > MAX_DOCUMENT_SIZE) {
+        return res.status(413).json({
+          error: 'File must be at most 10 MB'
+        });
+      }
 
-      if (!allowedTypes.includes(req.file.mimetype)) {
-        return res.status(400).json({ error: 'Only PDF, JPG and PNG files are allowed' });
+      if (!hasMatchingFileType(req.file)) {
+        return res.status(400).json({
+          error: 'File content, extension and MIME type must match PDF, JPG or PNG'
+        });
       }
 
       const originalName = path.win32.basename(req.file.originalname).trim();
