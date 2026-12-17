@@ -1,0 +1,122 @@
+const express = require('express');
+const { createRequireAuth } = require('../middleware/auth');
+const { createRequireRole } = require('../middleware/access');
+const { collectAccessibleRecords } = require('../ai/records');
+const { buildPrompt } = require('../ai/prompts');
+const { applyOutputRules, disclaimer } = require('../ai/safety');
+const { createAiProvider } = require('../ai/providers');
+
+const failureMessage = 'The AI summary could not be generated. Please try again.';
+
+function parseMonday(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return null;
+    }
+
+    const date = new Date(value + 'T00:00:00.000Z');
+
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value || date.getUTCDay() !== 1) {
+        return null;
+    }
+
+    date.setUTCDate(date.getUTCDate() + 6);
+    return { weekStart: value, weekEnd: date.toISOString().slice(0, 10) };
+}
+
+function withTimeout(promise, milliseconds) {
+    let timer;
+
+    return Promise.race([
+        promise,
+        new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error('AI provider timed out')), milliseconds);
+        })
+    ]).finally(() => clearTimeout(timer));
+}
+
+function createAiRouter(db, options = {}) {
+    const router = express.Router();
+    const provider = createAiProvider(options);
+    const timeout = options.aiTimeoutMs || 15000;
+
+    router.use(
+        createRequireAuth(options),
+        createRequireRole(db, ['parent', 'specialist'])
+    );
+
+    function canAccessChild(childId, { userId, role }) {
+        const query = role === 'parent'
+            ? 'SELECT 1 FROM children WHERE id = ? AND parent_id = ?'
+            : 'SELECT 1 FROM child_specialist_links WHERE child_id = ? AND specialist_id = ?';
+
+        return Boolean(db.prepare(query).get(childId, userId));
+    }
+
+    router.post('/summaries', async (req, res, next) => {
+        try {
+            const { child_id: childId, week_start: weekStartInput } = req.body || {};
+
+            if (!Number.isSafeInteger(childId) || childId < 1) {
+                return res.status(400).json({ error: 'Select a child.', field: 'child_id' });
+            }
+
+            const week = parseMonday(weekStartInput);
+
+            if (!week) {
+                return res.status(400).json({ error: 'week_start must be a Monday in YYYY-MM-DD format.', field: 'week_start' });
+            }
+
+            if (!canAccessChild(childId, req.auth)) {
+                return res.status(403).json({ error: 'Child profile is not accessible.' });
+            }
+
+            const { role, userId } = req.auth;
+            const records = collectAccessibleRecords(db, { childId, userId, ...week });
+            const base = { child_id: childId, week_start: week.weekStart, week_end: week.weekEnd };
+
+            if (records.length === 0) {
+                return res.json({
+                    ...base,
+                    status: 'no_records',
+                    message: 'There are no records for this week yet.',
+                    summary: null
+                });
+            }
+
+            const prompt = buildPrompt(role, { ...week, records });
+            let output;
+
+            try {
+                output = await withTimeout(provider.generate({ role, prompt, records }), timeout);
+            } catch {
+                return res.status(502).json({ ...base, status: 'failed', error: failureMessage });
+            }
+
+            const checked = applyOutputRules(output);
+
+            if (!checked.text) {
+                return res.status(502).json({ ...base, status: 'failed', error: failureMessage });
+            }
+
+            return res.json({
+                ...base,
+                status: 'ok',
+                summary: {
+                    ai_generated: true,
+                    audience: role,
+                    provider: provider.name,
+                    text: checked.text,
+                    disclaimer,
+                    removed_sentences: checked.removed,
+                    sources: records.map(({ type, id, date, title }) => ({ type, id, date, title }))
+                }
+            });
+        } catch (error) {
+            return next(error);
+        }
+    });
+
+    return router;
+}
+
+module.exports = { createAiRouter };
