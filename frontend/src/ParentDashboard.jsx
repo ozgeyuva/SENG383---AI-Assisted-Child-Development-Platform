@@ -1,91 +1,237 @@
-import { useChildSelection } from './ChildSelectionContext'
 import { useState } from 'react'
+import { useChildSelection } from './ChildSelectionContext'
 import ChildSelector from './ChildSelector'
 import logo from './assets/lumi-logo.png'
 import LinkedSpecialists from './LinkedSpecialists'
 import ChildSchedule from './ChildSchedule'
+import DocumentsPage from './DocumentsPage'
+import ChildTasksPage from './ChildTasksPage'
 import Observations from './Observations'
+import './ParentLayout.css'
 
 function MenuIcon({ path }) {
   return (
-    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d={path} />
     </svg>
   )
 }
 
-export default function ParentDashboard({ user, token, childrenVersion, onAddChild, onOpenTasks, onLogout, children }) {
+export default function ParentDashboard({
+  user,
+  token,
+  childrenVersion,
+  onAddChild,
+  onLogout,
+  children,
+}) {
   const { selectedChild } = useChildSelection()
-  const [section, setSection] = useState('program')
-  const showAccess = section === 'access' && selectedChild && token
-  const showInputs = section === 'inputs' && selectedChild && token
-  const name = [user.first_name, user.last_name].filter(Boolean).join(' ')
+  const [view, setView] = useState('program')
+
+  const showAccess = view === 'access' && selectedChild && token
+  const showDocuments = view === 'documents' && selectedChild && token
+  const showTasks = view === 'tasks'
+  const showInputs = view === 'inputs' && selectedChild && token
+  const showProgram = !showAccess && !showDocuments && !showTasks && !showInputs
+
+  const name = [user.first_name, user.last_name]
+    .filter(Boolean)
+    .join(' ')
+
+  function navigate(nextView) {
+    setView(nextView)
+    window.scrollTo(0, 0)
+  }
+
   return (
-    <main className="program-shell">
+    <main className="program-shell parent-shell">
       <aside className="program-side">
         <img src={logo} alt="Lumi" />
-        <ChildSelector key={childrenVersion} token={token} />
+
+        <ChildSelector
+          key={childrenVersion}
+          token={token}
+        />
+
         <nav aria-label="Parent actions">
-          <a href="#program" onClick={() => setSection('program')}>
+          <a href="#program" onClick={() => navigate('program')}>
             <MenuIcon path="M3 10l9-7 9 7v11H3ZM9 21v-7h6v7" />
             Dashboard
           </a>
-          <a href="#schedule" onClick={() => setSection('program')} className={!showAccess && !showInputs && selectedChild ? 'active' : ''}>
+
+          <a
+            href="#schedule"
+            onClick={() => navigate('program')}
+            className={showProgram && selectedChild ? 'active' : ''}
+          >
             <MenuIcon path="M3 5h18v16H3zM7 3v4m10-4v4M3 10h18" />
             Programs
           </a>
-          <button aria-label="Open Child’s Tasks" onClick={onOpenTasks} disabled={!selectedChild}>
+
+          <button
+            type="button"
+            aria-label="Open Child’s Tasks"
+            aria-current={showTasks ? 'page' : undefined}
+            className={showTasks ? 'active' : ''}
+            onClick={() => navigate('tasks')}
+            disabled={!selectedChild}
+          >
             <MenuIcon path="M3 3h18v18H3zM7 12l3 3 7-7" />
             Tasks
           </button>
-          {selectedChild && <a href="#expert-inputs" className={showInputs ? 'active' : ''} onClick={event => { event.preventDefault(); setSection('inputs'); window.scrollTo(0, 0) }}>
-            <MenuIcon path="M4 4h16v12H8l-4 4ZM8 9h8M8 12h5" />
-            Expert Inputs
-          </a>}
-          {selectedChild && <a href="#specialists" className={showAccess ? "active" : ""} onClick={event => { event.preventDefault(); setSection('access'); window.scrollTo(0, 0) }}>
-            <MenuIcon path="M9 14l6-6m-4 0 3-3a4 4 0 0 1 6 6l-3 3m-4 2-3 3a4 4 0 0 1-6-6l3-3" />
-            Access Permission
-          </a>}
-          <button onClick={() => { setSection('program'); onAddChild() }}>
+
+          <button
+            type="button"
+            aria-current={showDocuments ? 'page' : undefined}
+            className={showDocuments ? 'active' : ''}
+            onClick={() => navigate('documents')}
+            disabled={!selectedChild}
+          >
+            <MenuIcon path="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6" />
+            Documents
+          </button>
+
+          {selectedChild && (
+            <a
+              href="#expert-inputs"
+              className={showInputs ? 'active' : ''}
+              aria-current={showInputs ? 'page' : undefined}
+              onClick={event => {
+                event.preventDefault()
+                navigate('inputs')
+              }}
+            >
+              <MenuIcon path="M4 4h16v12H8l-4 4ZM8 9h8M8 12h5" />
+              Expert Inputs
+            </a>
+          )}
+
+          {selectedChild && (
+            <a
+              href="#specialists"
+              className={showAccess ? 'active' : ''}
+              aria-current={showAccess ? 'page' : undefined}
+              onClick={event => {
+                event.preventDefault()
+                navigate('access')
+              }}
+            >
+              <MenuIcon path="M9 14l6-6m-4 0 3-3a4 4 0 0 1 6 6l-3 3m-4 2-3 3a4 4 0 0 1-6-6l3-3" />
+              Access Permission
+            </a>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              navigate('program')
+              onAddChild()
+            }}
+          >
             <MenuIcon path="M12 4v16M4 12h16" />
             Add My Children
           </button>
         </nav>
+
         <div className="program-account">
           <b>{name}</b>
           <span>{user.email}</span>
-          <button onClick={onLogout}>Logout</button>
+          <button type="button" onClick={onLogout}>
+            Logout
+          </button>
         </div>
       </aside>
+
       <div id="program">
-        <div hidden={!!(showAccess || showInputs)}>
-        <header className="program-heading">
-          <small>Parent Dashboard</small>
-          <h1>{selectedChild ? selectedChild.first_name + '’s Program' : 'Welcome, ' + name + '!'}</h1>
-          <p>{selectedChild ? 'View weekly activities and upcoming events in one place.' : 'Choose a child or add a profile to see their schedule.'}</p>
-        </header>
-        {children}
-        <div id="schedule">
-          {selectedChild && token ? (
-            <ChildSchedule key={selectedChild.id} childId={selectedChild.id} token={token} />
-          ) : (
-            <section className="program-surface">
-              <h2>My Children</h2>
-              <p>Select a child to view programs, open tasks and manage specialist access.</p>
-              <button className="secondary-button" onClick={onAddChild}>Create a profile</button>
-            </section>
-          )}
-        </div>
-        </div>
+        {showTasks && (
+          <ChildTasksPage
+            token={token}
+            onBack={() => navigate('program')}
+          />
+        )}
+
+        {showDocuments && (
+          <DocumentsPage
+            key={JSON.stringify([selectedChild.id, token])}
+            childId={selectedChild.id}
+            token={token}
+            user={user}
+          />
+        )}
+
         {showInputs && (
           <section id="expert-inputs">
-            <Observations key={selectedChild.id} childId={selectedChild.id} childName={selectedChild.first_name} token={token} />
+            <Observations
+              key={JSON.stringify([selectedChild.id, token])}
+              childId={selectedChild.id}
+              childName={selectedChild.first_name}
+              token={token}
+            />
           </section>
+        )}
+
+        {showProgram && (
+  <div>
+          <header className="program-heading">
+            <small>Parent Dashboard</small>
+            <h1>
+              {selectedChild
+                ? `${selectedChild.first_name}’s Program`
+                : `Welcome, ${name}!`}
+            </h1>
+            <p>
+              {selectedChild
+                ? 'View weekly activities and upcoming events in one place.'
+                : 'Choose a child or add a profile to see their schedule.'}
+            </p>
+          </header>
+
+          {children}
+
+          <div id="schedule">
+            {selectedChild && token ? (
+              <ChildSchedule
+                key={JSON.stringify([selectedChild.id, token])}
+                childId={selectedChild.id}
+                token={token}
+              />
+            ) : (
+              <section className="program-surface">
+                <h2>My Children</h2>
+                <p>
+                  Select a child to view programs, open tasks
+                  and manage specialist access.
+                </p>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={onAddChild}
+                >
+                  Create a profile
+                </button>
+              </section>
+            )}
+          </div>
+        </div>
         )}
         {showAccess && (
           <section id="specialists">
-            <LinkedSpecialists childName={selectedChild.first_name} key={selectedChild.id} childId={selectedChild.id} token={token} />
+            <LinkedSpecialists
+              key={JSON.stringify([selectedChild.id, token])}
+              childName={selectedChild.first_name}
+              childId={selectedChild.id}
+              token={token}
+            />
           </section>
         )}
       </div>

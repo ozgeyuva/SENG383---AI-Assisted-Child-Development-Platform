@@ -211,4 +211,206 @@ describe('Document list API', () => {
       expect(response.status).toBe(400);
     }
   );
+    test('searches document names using a partial case-insensitive match', async () => {
+    const matchingId = addDocument(childId, parent.id, 'matching-report');
+    const otherId = addDocument(childId, parent.id, 'other-file');
+
+    db.prepare(`
+      UPDATE documents SET original_name = ? WHERE id = ?
+    `).run('Weekly REPORT.pdf', matchingId);
+
+    db.prepare(`
+      UPDATE documents SET original_name = ? WHERE id = ?
+    `).run('Assessment.pdf', otherId);
+
+    const response = await listAs(parent).query({ search: ' report ' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.documents.map(document => document.id))
+      .toEqual([matchingId]);
+  });
+
+  test('returns an empty list when no document name matches', async () => {
+    addDocument(childId, parent.id, 'no-match-report');
+
+    const response = await listAs(parent).query({ search: 'missing' });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ documents: [] });
+  });
+
+  test('returns all child documents for an empty search', async () => {
+    const documentId = addDocument(childId, parent.id, 'empty-search-report');
+
+    const response = await listAs(parent).query({ search: '   ' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.documents.map(document => document.id))
+      .toEqual([documentId]);
+  });
+
+  test.each([
+    ['%', 'Progress 100%.pdf'],
+    ['_', 'Health_record.pdf'],
+    ['!', 'Important!.pdf']
+  ])('treats %s as a literal filename character', async (search, filename) => {
+    const matchingId = addDocument(childId, parent.id, 'special-character');
+    addDocument(childId, parent.id, 'ordinary-report');
+
+    db.prepare(`
+      UPDATE documents SET original_name = ? WHERE id = ?
+    `).run(filename, matchingId);
+
+    const response = await listAs(parent).query({ search });
+
+    expect(response.status).toBe(200);
+    expect(response.body.documents.map(document => document.id))
+      .toEqual([matchingId]);
+  });
+
+  test('does not return matching documents belonging to another child', async () => {
+    const otherChildId = Number(db.prepare(`
+      INSERT INTO children (
+        parent_id, first_name, last_name, date_of_birth, grade
+      )
+      VALUES (?, 'Ada', 'Demo', '2018-05-10', '3')
+    `).run(parent.id).lastInsertRowid);
+
+    addDocument(otherChildId, parent.id, 'other-child-search');
+
+    const response = await listAs(parent).query({ search: 'report' });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ documents: [] });
+  });
+
+  test('allows a linked specialist to search accessible documents', async () => {
+    linkSpecialist();
+
+    const documentId = addDocument(childId, parent.id, 'specialist-search');
+
+    const response = await listAs(specialist).query({ search: 'report' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.documents.map(document => document.id))
+      .toEqual([documentId]);
+  });
+
+  test('rejects an unlinked specialist even when a document name matches', async () => {
+    addDocument(childId, parent.id, 'unlinked-search');
+
+    const response = await listAs(specialist).query({ search: 'report' });
+
+    expect(response.status).toBe(403);
+    expect(response.body).not.toHaveProperty('documents');
+  });
+
+  test('rejects multiple search values', async () => {
+    const response = await listAs(parent)
+      .query('search=report&search=health');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error: 'Search must be text' });
+  });
+    test.each(['Reports', 'Assessments', 'Health', 'Forms'])(
+    'returns only documents in category %s',
+    async category => {
+      const matchingId = addDocument(childId, parent.id, 'category-match');
+      const otherId = addDocument(childId, parent.id, 'category-other');
+
+      db.prepare(`
+        UPDATE documents SET category = ? WHERE id = ?
+      `).run(category, matchingId);
+
+      const otherCategory = category === 'Reports' ? 'Health' : 'Reports';
+
+      db.prepare(`
+        UPDATE documents SET category = ? WHERE id = ?
+      `).run(otherCategory, otherId);
+
+      const response = await listAs(parent).query({ category });
+
+      expect(response.status).toBe(200);
+      expect(response.body.documents.map(document => document.id))
+        .toEqual([matchingId]);
+    }
+  );
+
+  test('combines the name search and category filter', async () => {
+    const matchingId = addDocument(childId, parent.id, 'combined-match');
+    const wrongNameId = addDocument(childId, parent.id, 'combined-wrong-name');
+    addDocument(childId, parent.id, 'combined-wrong-category');
+
+    db.prepare(`
+      UPDATE documents SET category = 'Health' WHERE id IN (?, ?)
+    `).run(matchingId, wrongNameId);
+
+    db.prepare(`
+      UPDATE documents SET original_name = 'assessment.pdf' WHERE id = ?
+    `).run(wrongNameId);
+
+    const response = await listAs(parent).query({
+      search: 'report',
+      category: 'Health'
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.documents.map(document => document.id))
+      .toEqual([matchingId]);
+  });
+
+  test('returns an empty list when the category has no matching documents', async () => {
+    addDocument(childId, parent.id, 'empty-category');
+
+    const response = await listAs(parent).query({ category: 'Forms' });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ documents: [] });
+  });
+
+  test.each(['Unknown', '', '   '])(
+    'rejects invalid category value %j',
+    async category => {
+      const response = await listAs(parent).query({ category });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({
+        error: 'Invalid document category'
+      });
+    }
+  );
+
+  test('rejects multiple category values', async () => {
+    const response = await listAs(parent)
+      .query('category=Reports&category=Health');
+
+    expect(response.status).toBe(400);
+  });
+
+  test('allows a linked specialist to filter documents', async () => {
+    linkSpecialist();
+    const documentId = addDocument(childId, parent.id, 'specialist-filter');
+
+    const response = await listAs(specialist).query({ category: 'Reports' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.documents.map(document => document.id))
+      .toEqual([documentId]);
+  });
+
+  test('does not include documents from another child when filtering', async () => {
+    const otherChildId = Number(db.prepare(`
+      INSERT INTO children (
+        parent_id, first_name, last_name, date_of_birth, grade
+      )
+      VALUES (?, 'Ada', 'Demo', '2018-05-10', '3')
+    `).run(parent.id).lastInsertRowid);
+
+    addDocument(otherChildId, parent.id, 'other-child-category');
+
+    const response = await listAs(parent).query({ category: 'Reports' });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ documents: [] });
+  });
 });
