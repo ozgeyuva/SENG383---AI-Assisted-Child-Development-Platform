@@ -1,0 +1,179 @@
+const express = require('express');
+const multer = require('multer');
+const fs = require('node:fs');
+const path = require('node:path');
+const { randomUUID } = require('node:crypto');
+const { createRequireAuth } = require('../middleware/auth');
+const { createRequireRole } = require('../middleware/access');
+
+function createDocumentsRouter(db, options = {}) {
+  const router = express.Router();
+
+  const uploadDirectory = options.uploadDirectory || path.join(
+    __dirname, '..', '..', 'data', 'uploads'
+  );
+
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: 10 * 1024 * 1024,
+      files: 1,
+      fields: 1,
+      parts: 2
+    }
+  }).single('file');
+
+  const findAccessibleChild = db.prepare(`
+    SELECT children.id
+    FROM children
+    JOIN users AS account ON account.id = ?
+    WHERE children.id = ?
+      AND (
+        (
+          account.role = 'parent'
+          AND children.parent_id = account.id
+        )
+        OR
+        (
+          account.role = 'specialist'
+          AND EXISTS (
+            SELECT 1 FROM child_specialist_links AS links
+            WHERE links.child_id = children.id
+              AND links.specialist_id = account.id
+          )
+        )
+      )
+  `);
+
+    router.use(
+    '/:childId/documents',
+    createRequireAuth(options),
+    createRequireRole(db, ['parent', 'specialist'])
+  );
+
+  function requireChildAccess(req, res, next) {
+    const { childId } = req.params;
+
+    if (
+      !/^[1-9]\d*$/.test(childId) ||
+      !Number.isSafeInteger(Number(childId))
+    ) {
+      return res.status(400).json({ error: 'Invalid child ID' });
+    }
+
+    try {
+      const child = findAccessibleChild.get(
+        req.auth.userId,
+        Number(childId)
+      );
+
+      if (!child) {
+        return res.status(403).json({
+          error: 'Child profile is not accessible'
+        });
+      }
+
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  }
+
+  function receiveFile(req, res, next) {
+    upload(req, res, error => {
+      if (error instanceof multer.MulterError) {
+        const status = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+
+        return res.status(status).json({
+          error: error.code === 'LIMIT_FILE_SIZE'
+            ? 'File must be at most 10 MB'
+            : 'Invalid upload request'
+        });
+      }
+
+      if (error) return next(error);
+      return next();
+    });
+  }
+
+  router.post(
+    '/:childId/documents',
+    requireChildAccess,
+    receiveFile,
+    requireChildAccess,
+    (req, res, next) => {
+      const categories = ['Reports', 'Assessments', 'Health', 'Forms'];
+      const category = req.body?.category;
+
+      if (typeof category !== 'string' || !categories.includes(category.trim())) {
+        return res.status(400).json({ error: 'Invalid document category' });
+      }
+
+      if (!req.file || req.file.size === 0) {
+        return res.status(400).json({ error: 'A nonempty file is required' });
+      }
+
+      const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
+
+      if (!allowedTypes.includes(req.file.mimetype)) {
+        return res.status(400).json({ error: 'Only PDF, JPG and PNG files are allowed' });
+      }
+
+      const originalName = path.win32.basename(req.file.originalname).trim();
+
+      if (!originalName) {
+        return res.status(400).json({ error: 'File name is required' });
+      }
+
+      const storageKey = randomUUID();
+      const filePath = path.join(uploadDirectory, storageKey);
+      let fileWritten = false;
+
+      try {
+        fs.mkdirSync(uploadDirectory, { recursive: true });
+        fs.writeFileSync(filePath, req.file.buffer, { flag: 'wx' });
+        fileWritten = true;
+
+        const result = db.prepare(`
+          INSERT INTO documents (
+            child_id, uploaded_by, original_name,
+            mime_type, category, storage_key
+          )
+          VALUES (?, ?, ?, ?, ?, ?)
+        `).run(
+          Number(req.params.childId),
+          req.auth.userId,
+          originalName,
+          req.file.mimetype,
+          category.trim(),
+          storageKey
+        );
+
+        const document = db.prepare(`
+          SELECT id, child_id, uploaded_by, original_name,
+                 mime_type, category, uploaded_at
+          FROM documents WHERE id = ?
+        `).get(result.lastInsertRowid);
+
+        return res.status(201).json({ document });
+      } catch (error) {
+        if (fileWritten) {
+          try {
+            fs.unlinkSync(filePath);
+          } catch (cleanupError) {
+            return next(new AggregateError(
+              [error, cleanupError],
+              'Document upload and file cleanup failed'
+            ));
+          }
+        }
+
+        return next(error);
+      }
+    }
+  );
+
+  return router;
+}
+
+module.exports = { createDocumentsRouter };
