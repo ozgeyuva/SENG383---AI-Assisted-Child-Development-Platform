@@ -218,4 +218,62 @@ describe('Document view and download API', () => {
 
     expect(response.status).toBe(400);
   });
+    test.each(['upload', 'list', 'view', 'download'])(
+    'rejects child %s requests without changing documents or files',
+    async action => {
+      const childAccountId = Number(db.prepare(`
+        INSERT INTO users (
+          first_name, last_name, email, password_hash, role
+        )
+        VALUES (
+          'Test', 'Child', 'child-access@example.test', 'test-only', 'child'
+        )
+      `).run().lastInsertRowid);
+
+      const authorization = `Bearer ${tokenFor({
+        id: childAccountId,
+        role: 'child'
+      })}`;
+
+      const documentsBefore = db.prepare(`
+        SELECT * FROM documents ORDER BY id
+      `).all();
+
+      const filesBefore = fs.readdirSync(uploadDirectory).sort();
+
+      let response;
+
+      if (action === 'upload') {
+        response = await request(app)
+          .post(`/api/children/${childId}/documents`)
+          .set('Authorization', authorization)
+          .field('category', 'Reports')
+          .attach('file', content, {
+            filename: 'child-report.pdf',
+            contentType: 'application/pdf'
+          });
+      } else {
+        const url = action === 'list'
+          ? `/api/children/${childId}/documents`
+          : documentUrl(action);
+
+        response = await request(app)
+          .get(url)
+          .set('Authorization', authorization);
+      }
+
+      expect(response.status).toBe(403);
+      expect(response.body).toEqual({ error: 'Access denied' });
+      expect(response.headers['content-disposition']).toBeUndefined();
+
+      expect(db.prepare(`
+        SELECT * FROM documents ORDER BY id
+      `).all()).toEqual(documentsBefore);
+
+      expect(fs.readdirSync(uploadDirectory).sort()).toEqual(filesBefore);
+
+      expect(fs.readFileSync(path.join(uploadDirectory, storageKey)))
+        .toEqual(content);
+    }
+  );
 });
