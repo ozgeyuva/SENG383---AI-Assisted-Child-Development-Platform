@@ -206,7 +206,35 @@ function createDocumentsRouter(db, options = {}) {
       }
     }
   );
+  router.get(
+    '/:childId/documents',
+    requireChildAccess,
+    (req, res, next) => {
+      try {
+        const documents = db.prepare(`
+          SELECT
+            documents.id,
+            documents.child_id,
+            documents.uploaded_by,
+            documents.original_name,
+            documents.mime_type,
+            documents.category,
+            documents.uploaded_at,
+            trim(uploader.first_name || ' ' || uploader.last_name)
+              AS uploader_name,
+            uploader.role AS uploader_role
+          FROM documents
+          JOIN users AS uploader ON uploader.id = documents.uploaded_by
+          WHERE documents.child_id = ?
+          ORDER BY documents.uploaded_at DESC, documents.id DESC
+        `).all(Number(req.params.childId));
 
+        return res.status(200).json({ documents });
+      } catch (error) {
+        return next(error);
+      }
+    }
+  );
   return router;
 }
 
