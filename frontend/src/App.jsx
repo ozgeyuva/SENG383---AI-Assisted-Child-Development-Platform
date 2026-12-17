@@ -9,23 +9,26 @@ import LoginForm from './LoginForm'
 import SpecialistDashboard from './SpecialistDashboard'
 import ChildDashboard from './ChildDashboard'
 
-function ParentScreen({ user, token }) {
+function ParentScreen({ user, token, onLogout }) {
   const [showChildForm, setShowChildForm] = useState(false)
   const [page, setPage] = useState('dashboard')
   const [childrenVersion, setChildrenVersion] = useState(0)
 
   if (page === 'tasks') {
     return (
+      <>
+      <div className="session-actions"><button className="secondary-button" onClick={onLogout}>Logout</button></div>
       <ChildTasksPage
         token={token}
         onBack={() => setPage('dashboard')}
       />
+      </>
     )
   }
 
   return (
-    <>
       <ParentDashboard
+        onLogout={onLogout}
         user={user}
         token={token}
         childrenVersion={childrenVersion}
@@ -34,8 +37,7 @@ function ParentScreen({ user, token }) {
           setShowChildForm(false)
           setPage('tasks')
         }}
-      />
-
+      >
       {showChildForm && (
         <ChildForm
           token={token}
@@ -45,7 +47,7 @@ function ParentScreen({ user, token }) {
           }}
         />
       )}
-    </>
+      </ParentDashboard>
   )
 }
 
@@ -78,7 +80,7 @@ function SessionApp({ user = null, token = null }) {
 
   return (
     <>
-    <div className="session-actions">
+    {session.user.role !== 'parent' && session.user.role !== 'child' && session.user.role !== 'specialist' && <div className="session-actions">
       <button
         type="button"
         className="secondary-button"
@@ -86,20 +88,21 @@ function SessionApp({ user = null, token = null }) {
       >
         Logout
       </button>
-    </div>
-    
+    </div>}
+
     {session.user.role === 'parent' ? (
       <ChildSelectionProvider key={sessionKey}>
-        <ParentScreen user={session.user} token={session.token} />
+        <ParentScreen onLogout={handleLogout} user={session.user} token={session.token} />
       </ChildSelectionProvider>
     ) : session.user.role === 'specialist' ? (
-            <SpecialistDashboard
+      <SpecialistDashboard
+        onLogout={handleLogout}
         key={sessionKey}
         user={session.user}
         token={session.token}
       />
     ) : session.user.role === 'child' ? (
-      <ChildDashboard user={session.user} />
+      <ChildDashboard onLogout={handleLogout} user={session.user} token={session.token} />
     ) : (
       <main className="dashboard">
         <p role="alert">This account role is not supported.</p>

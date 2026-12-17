@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import logo from './assets/lumi-logo.png';
+import AuthLayout from './AuthLayout'
 
 const initialForm = {
     first_name: '',
@@ -70,119 +70,64 @@ function RegisterForm({ onLogin }) {
     }
 }
 
-return (
-    <main className="dashboard registration-page">
-        <header className="dashboard-header">
-            <img className="brand-logo" src={logo} alt="Lumi" />
-            <span className="account-label">Create an Account</span>
-        </header>
-
-        <section className="welcome-card">
-    <p className="eyebrow">A little support, every day</p>
-    <h1>Create an account</h1>
-    <p className="intro">
-        Join Lumi to support your child’s development.
-    </p>
-
-    <form
-        className="child-form registration-form"
-        onSubmit={handleSubmit}
-        aria-busy={isSubmitting}
-    >
-            <fieldset disabled={isSubmitting}>
-                <legend>Account details</legend>
-
-                <label>
-                    First Name
-                    <input 
-                        name="first_name"
-                        value={form.first_name}
-                        onChange={handleChange}
-                        autoComplete="given-name"
-                        required
-                    />
-                </label>
-
-                <label>
-                    Last Name
-                    <input
-                        name="last_name"
-                        value={form.last_name}
-                        onChange={handleChange}
-                        autoComplete="family-name"
-                        required
-                    />
-                </label>
-
-                <label>
-                    Email
-                    <input
-                        type="email"
-                        name="email"
-                        value={form.email}
-                        onChange={handleChange}
-                        autoComplete="email"
-                        required
-                    />
-                </label>
-
-                <label>
-                    Password
-                    <input
-                        type="password"
-                        name="password"
-                        value={form.password}
-                        onChange={handleChange}
-                        autoComplete="new-password"
-                        required
-                    />
-                </label>
-
-                <label>
-                    Confirm Password
-                    <input
-                        type="password"
-                        name="confirmPassword"
-                        value={form.confirmPassword}
-                        onChange={handleChange}
-                        autoComplete="new-password"
-                        required
-                    />
-                </label>
-
-                <label>
-                    Account Role
-                    <select
-                        name="role"
-                        value={form.role}
-                        onChange={handleChange}
-                        >
+    return (
+        <AuthLayout
+            title="Sign Up"
+            description="Bring family, school, and experts together in a safe environment to share your child’s development. Get personalized suggestions with AI and easily track their progress."
+        >
+            <form className="auth-signup" onSubmit={handleSubmit} aria-busy={isSubmitting}>
+                <fieldset disabled={isSubmitting} aria-label="Account details">
+                    <div className="auth-pair">
+                        <label>
+                            First Name
+                            <input name="first_name" placeholder="Enter your first name"
+                                value={form.first_name} onChange={handleChange} autoComplete="given-name" required />
+                        </label>
+                        <label>
+                            Last Name
+                            <input name="last_name" placeholder="Enter your last name"
+                                value={form.last_name} onChange={handleChange} autoComplete="family-name" required />
+                        </label>
+                    </div>
+                    <label>
+                        Email
+                        <input type="email" name="email" placeholder="name@example.com"
+                            value={form.email} onChange={handleChange} autoComplete="email" required />
+                    </label>
+                    <div className="auth-pair">
+                        <label>
+                            Password
+                            <input type="password" name="password" placeholder="Create a password"
+                                value={form.password} onChange={handleChange} autoComplete="new-password" required />
+                        </label>
+                        <label>
+                            Confirm Password
+                            <input type="password" name="confirmPassword" placeholder="Repeat your password"
+                                value={form.confirmPassword} onChange={handleChange} autoComplete="new-password" required />
+                        </label>
+                    </div>
+                    <label>
+                        Account Role
+                        <select name="role" value={form.role} onChange={handleChange}>
                             <option value="parent">Parent</option>
                             <option value="specialist">Specialist</option>
-                    </select>
-                </label>
-
-                <button type="submit" className="primary-button"> 
-                    {isSubmitting ? 'Creating account...' : 'Register'}
-                </button>
-            </fieldset>
-
-            {error && <p className="form-error" role="alert">{error}</p>}
-            {success && <p className="form-success" role="status">{success}</p>}
-        </form>
-        {onLogin && (
-            <button
-                type="button"
-                className="secondary-button"
-                onClick={onLogin}
-                disabled={isSubmitting}
-            >
-                Already have an account? Log in
-            </button>
-        )}
-    </section>
-</main>
-)
+                        </select>
+                    </label>
+                    <button type="submit">
+                        {isSubmitting ? 'Creating account...' : 'Sign Up'}
+                    </button>
+                </fieldset>
+                {error && <p role="alert">{error}</p>}
+                {success && <p role="status">{success}</p>}
+            </form>
+            {onLogin && (
+                <p className="auth-switch">
+                    Already have an account?{' '}
+                    <button type="button" onClick={onLogin} disabled={isSubmitting}>Sign in.</button>
+                </p>
+            )}
+        </AuthLayout>
+    )
 }
 
 export default RegisterForm

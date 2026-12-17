@@ -18,7 +18,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function setup({ confirmed, unlinkResponse }) {
+async function setup({ unlinkResponse }) {
   let linked = true
 
   const fetchMock = vi.fn(async (url, options) => {
@@ -38,7 +38,6 @@ async function setup({ confirmed, unlinkResponse }) {
   })
 
   vi.stubGlobal('fetch', fetchMock)
-  const confirmMock = vi.spyOn(window, 'confirm').mockReturnValue(confirmed)
   const user = userEvent.setup()
 
   render(<LinkedSpecialists childId={10} token="parent-token" />)
@@ -47,28 +46,26 @@ async function setup({ confirmed, unlinkResponse }) {
     name: 'Unlink Demo Specialist',
   })
 
-  return { user, unlinkButton, fetchMock, confirmMock }
+  return { user, unlinkButton, fetchMock }
 }
 
 test('keeps the specialist linked when the parent cancels', async () => {
-  const { user, unlinkButton, fetchMock, confirmMock } = await setup({
-    confirmed: false,
+  const { user, unlinkButton, fetchMock } = await setup({
   })
 
   await user.click(unlinkButton)
-
-  expect(confirmMock).toHaveBeenCalledTimes(1)
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
   expect(fetchMock).toHaveBeenCalledTimes(1)
   expect(screen.getByRole('button', { name: 'Unlink Demo Specialist' })).toBeTruthy()
 })
 
 test('unlinks the specialist after confirmation and reloads the list', async () => {
   const { user, unlinkButton, fetchMock } = await setup({
-    confirmed: true,
     unlinkResponse: { ok: true, status: 204 },
   })
 
   await user.click(unlinkButton)
+  await user.click(screen.getByRole('button', { name: 'Yes, remove' }))
 
   await screen.findByText('No specialists linked yet.')
   expect(fetchMock).toHaveBeenCalledWith(unlinkUrl, {
@@ -84,7 +81,6 @@ test('unlinks the specialist after confirmation and reloads the list', async () 
 
 test('shows the API error and keeps the specialist in the list', async () => {
   const { user, unlinkButton } = await setup({
-    confirmed: true,
     unlinkResponse: {
       ok: false,
       status: 403,
@@ -93,6 +89,7 @@ test('shows the API error and keeps the specialist in the list', async () => {
   })
 
   await user.click(unlinkButton)
+  await user.click(screen.getByRole('button', { name: 'Yes, remove' }))
 
   const alert = await screen.findByRole('alert')
   expect(alert.textContent).toBe('Child profile is not accessible')

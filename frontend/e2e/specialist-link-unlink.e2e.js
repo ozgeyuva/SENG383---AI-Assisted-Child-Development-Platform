@@ -51,6 +51,7 @@ test('a parent links and unlinks a specialist and revokes child profile access',
   await page.getByRole('combobox', { name: 'Select your child' })
     .selectOption(String(child.id))
 
+  await page.getByRole('link', { name: 'Access Permission' }).click()
   await page.getByLabel('Specialist email', { exact: true }).fill(specialistEmail)
   await page.getByLabel('Specialist type', { exact: true }).fill('Teacher')
   await page.getByRole('button', { name: 'Link Specialist', exact: true }).click()
@@ -73,8 +74,8 @@ test('a parent links and unlinks a specialist and revokes child profile access',
     expect(before.status()).toBe(200)
     expect((await before.json()).child.id).toBe(child.id)
 
-    page.once('dialog', dialog => dialog.accept())
     await unlinkButton.click()
+    await page.getByRole('button', { name: 'Yes, remove' }).click()
     await expect(page.getByText('No specialists linked yet.')).toBeVisible()
 
     const after = await specialistPage.request.get(profileUrl, { headers })

@@ -2,7 +2,7 @@ const request = require('supertest');
 const jwt = require('jsonwebtoken');
 const { createApp } = require('../src/app');
 const { createDatabase } = require('../src/db/database');
-const { seedUser } = require('../src/db/seed');
+const { seedUser, seedChildren } = require('../src/db/seed');
 
 describe('POST /api/auth/login', () => {
     let db;
@@ -65,5 +65,38 @@ describe('POST /api/auth/login', () => {
         expect(response.body).toEqual({
             error: 'Invalid email or password'
         });
+    });
+        test('returns the linked child profile ID after login', async () => {
+        seedChildren(db);
+
+        const child = db.prepare(
+            'SELECT id FROM children LIMIT 1'
+        ).get();
+
+        const account = db.prepare(`
+            INSERT INTO users (
+                first_name, last_name, email, password_hash, role
+            )
+            SELECT 'Demo', 'Child', 'child@example.test',
+                   password_hash, 'child'
+            FROM users
+            WHERE email = 'parent@example.test'
+        `).run();
+
+        db.prepare(`
+            INSERT INTO child_accounts (child_id, user_id)
+            VALUES (?, ?)
+        `).run(child.id, account.lastInsertRowid);
+
+        const response = await request(app)
+            .post('/api/auth/login')
+            .send({
+                email: 'child@example.test',
+                password: 'Demo1234!'
+            });
+
+        expect(response.status).toBe(200);
+        expect(response.body.user.role).toBe('child');
+        expect(response.body.user.childId).toBe(child.id);
     });
 });

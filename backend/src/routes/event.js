@@ -65,19 +65,76 @@ function createEventRouter(db, options = {}) {
         }
     );
 
-     router.get(
-        '/',
+    function requireCalendarAccess(req, res, next) {
+        try {
+            const { childId } = req.query;
+            const id = Number(childId);
+            if (typeof childId !== 'string' || !/^[1-9]\d*$/.test(childId) ||
+                !Number.isSafeInteger(id)) {
+                return res.status(400).json({ error: 'Invalid child ID.' });
+            }
+            const { userId, role } = req.auth;
+            let allowed;
+            if (role === 'parent') {
+                allowed = db.prepare(
+                    'SELECT id FROM children WHERE id = ? AND parent_id = ?'
+                ).get(id, userId);
+            } else if (role === 'specialist') {
+                allowed = db.prepare(
+                    'SELECT child_id FROM child_specialist_links WHERE child_id = ? AND specialist_id = ?'
+                ).get(id, userId);
+            } else {
+                allowed = findChildIdForUser(db, userId) === id;
+            }
+            if (!allowed) {
+                return res.status(403).json({ error: 'Child profile is not accessible.' });
+            }
+            res.locals.childId = id;
+            return next();
+        } catch (error) {
+            return next(error);
+        }
+    }
+
+    const calendarAccess = [
         createRequireAuth(options),
         createRequireRole(db, ['parent', 'specialist', 'child']),
+        requireCalendarAccess,
+    ];
+
+    router.get('/upcoming', ...calendarAccess, (req, res, next) => {
+        try {
+            const now = new Date();
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Europe/Istanbul',
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+            }).formatToParts(now);
+            const { year, month, day, hour, minute } = Object.fromEntries(
+                parts.map(({ type, value }) => [type, value])
+            );
+
+            const events = db.prepare(`
+                SELECT id, child_id, title, event_date, event_time, category
+                FROM events
+                WHERE child_id = ?
+                  AND (event_date, event_time) >= (?, ?)
+                ORDER BY event_date, event_time, id
+            `).all(res.locals.childId, `${year}-${month}-${day}`, `${hour}:${minute}`);
+
+            return res.json({ events });
+        } catch (error) {
+            return next(error);
+        }
+    });
+
+    router.get(
+        '/',
+        ...calendarAccess,
         (req, res, next) => {
             try {
-                const { childId, weekStart } = req.query;
-                const id = Number(childId);
-
-                if (typeof childId !== 'string' || !/^[1-9]\d*$/.test(childId) ||
-                    !Number.isSafeInteger(id)) {
-                    return res.status(400).json({ error: 'Invalid child ID.' });
-                }
+                const { weekStart } = req.query;
+                const id = res.locals.childId;
 
                 if (typeof weekStart !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) {
                     return res.status(400).json({ error: 'Use YYYY-MM-DD for weekStart.' });
@@ -88,25 +145,6 @@ function createEventRouter(db, options = {}) {
                     monday.toISOString().slice(0, 10) !== weekStart ||
                     monday.getUTCDay() !== 1) {
                     return res.status(400).json({ error: 'weekStart must be a valid Monday.' });
-                }
-
-                const { userId, role } = req.auth;
-                let allowed;
-
-                if (role === 'parent') {
-                    allowed = db.prepare(
-                        'SELECT id FROM children WHERE id = ? AND parent_id = ?'
-                    ).get(id, userId);
-                } else if (role === 'specialist') {
-                    allowed = db.prepare(
-                        'SELECT child_id FROM child_specialist_links WHERE child_id = ? AND specialist_id = ?'
-                    ).get(id, userId);
-                } else {
-                    allowed = findChildIdForUser(db, userId) === id;
-                }
-
-                if (!allowed) {
-                    return res.status(403).json({ error: 'Child profile is not accessible.' });
                 }
 
                 const events = db.prepare(`

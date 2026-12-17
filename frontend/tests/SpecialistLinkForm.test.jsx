@@ -32,7 +32,7 @@ test.each([
   render(<SpecialistLinkForm childId={12} token="test-token" />)
 
   const emailInput = screen.getByRole('textbox', { name: 'Specialist email' })
-  const typeInput = screen.getByRole('textbox', { name: 'Specialist type' })
+  const typeInput = screen.getByRole('combobox', { name: 'Specialist type' })
 
   await user.type(emailInput, email)
   await user.type(typeInput, 'Teacher')

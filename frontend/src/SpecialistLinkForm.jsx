@@ -38,7 +38,7 @@ function SpecialistLinkForm({ childId, token, onLinked }) {
       setSuccess('Specialist linked successfully.')
       setEmail('')
       setSpecialistType('')
-            onLinked?.()
+      onLinked?.()
     } catch {
       setError('Could not reach the server. Please try again.')
     } finally {
@@ -47,37 +47,47 @@ function SpecialistLinkForm({ childId, token, onLinked }) {
   }
 
   return (
-    <form className="child-form" onSubmit={handleSubmit}>
-      <h3>Link a Specialist</h3>
+    <form className="child-form profile-card link-profile" onSubmit={handleSubmit}>
+      <h2>Link a specialist</h2>
+      <p>Specialists must register with Lumi before you can link their account.</p>
 
       <fieldset disabled={saving}>
         <label>
           Specialist email
           <input
             type="email"
+            aria-invalid={!!error}
+            aria-describedby={error ? "link-error" : undefined}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => { setEmail(event.target.value); setError(''); setSuccess('') }}
             required
           />
         </label>
+        {error && <p id="link-error" role="alert">{error}</p>}
 
         <label>
           Specialist type
           <input
-            type="text"
+            type="text" list="specialist-types"
             value={specialistType}
             onChange={(event) => setSpecialistType(event.target.value)}
             placeholder="e.g. Teacher"
             required
           />
         </label>
+        <datalist id="specialist-types">
+          {['Doctor', 'Teacher', 'Psychiatrist', 'Special Education', 'Coach'].map(type => <option key={type}>{type}</option>)}
+        </datalist>
+        <label>Access permission
+          <select disabled><option>View &amp; contribute</option></select>
+        </label>
       </fieldset>
 
-      <button type="submit" className="primary-button" disabled={saving}>
+      <button type="submit" className="primary-button" disabled={saving || !email.trim() || !specialistType.trim()}>
         {saving ? 'Linking...' : 'Link Specialist'}
       </button>
 
-      {error && <p className="form-error" role="alert">{error}</p>}
+
       {success && <p className="form-success" role="status">{success}</p>}
     </form>
   )

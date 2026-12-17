@@ -83,7 +83,52 @@ test('returns to login after logout from a child account', async () => {
   )
 
   expect(
-    screen.getByRole('heading', { name: /welcome back/i })
+    screen.getByRole('heading', { name: /^log in$/i })
   ).toBeInTheDocument()
   expect(screen.queryByText('My Dashboard')).not.toBeInTheDocument()
+})
+test('shows a read-only calendar for a linked child account', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ events: [] }),
+  })
+
+  vi.stubGlobal('fetch', fetchMock)
+
+  render(
+    <App
+      user={{
+        id: 7,
+        first_name: 'Demo',
+        last_name: 'Child',
+        role: 'child',
+        childId: 1,
+      }}
+      token="test-only-token"
+    />
+  )
+
+  expect(screen.getByText('My Calendar')).toBeInTheDocument()
+  expect(screen.getByText('Weekly Schedule')).toBeInTheDocument()
+  expect(screen.getByText('Upcoming Activities')).toBeInTheDocument()
+
+  expect(
+    await screen.findByText('No upcoming activities.')
+  ).toBeInTheDocument()
+
+  expect(
+    await screen.findAllByRole('button', { name: /, 0 activities/ })
+  ).toHaveLength(7)
+
+  expect(
+    screen.queryByRole('button', { name: /add event/i })
+  ).not.toBeInTheDocument()
+
+  expect(screen.getByText('No scheduled activities')).toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledWith(
+    '/api/events/upcoming?childId=1',
+    expect.objectContaining({
+      headers: { Authorization: 'Bearer test-only-token' },
+    })
+  )
 })
