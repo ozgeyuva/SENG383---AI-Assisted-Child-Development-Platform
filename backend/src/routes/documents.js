@@ -211,14 +211,28 @@ function createDocumentsRouter(db, options = {}) {
     '/:childId/documents',
     requireChildAccess,
     (req, res, next) => {
-      const { search } = req.query;
+    const { search, category } = req.query;
 
       if (search !== undefined && typeof search !== 'string') {
         return res.status(400).json({
           error: 'Search must be text'
         });
       }
+      const allowedCategories = ['Reports', 'Assessments', 'Health', 'Forms'];
 
+      if (
+        category !== undefined &&
+        (
+          typeof category !== 'string' ||
+          !allowedCategories.includes(category.trim())
+        )
+      ) {
+        return res.status(400).json({
+          error: 'Invalid document category'
+        });
+      }
+
+      const selectedCategory = category === undefined ? null : category.trim();
       const searchText = (search || '').trim();
 
       // Treat %, _ and ! as literal characters in the search text.
@@ -241,8 +255,14 @@ function createDocumentsRouter(db, options = {}) {
           JOIN users AS uploader ON uploader.id = documents.uploaded_by
           WHERE documents.child_id = ?
             AND documents.original_name LIKE ? ESCAPE '!'
+            AND (? IS NULL OR documents.category = ?)
           ORDER BY documents.uploaded_at DESC, documents.id DESC
-        `).all(Number(req.params.childId), searchPattern);
+                `).all(
+          Number(req.params.childId),
+          searchPattern,
+          selectedCategory,
+          selectedCategory
+        );
 
         return res.status(200).json({ documents });
       } catch (error) {
