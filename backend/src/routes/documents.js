@@ -207,10 +207,23 @@ function createDocumentsRouter(db, options = {}) {
       }
     }
   );
-  router.get(
+    router.get(
     '/:childId/documents',
     requireChildAccess,
     (req, res, next) => {
+      const { search } = req.query;
+
+      if (search !== undefined && typeof search !== 'string') {
+        return res.status(400).json({
+          error: 'Search must be text'
+        });
+      }
+
+      const searchText = (search || '').trim();
+
+      // Treat %, _ and ! as literal characters in the search text.
+      const searchPattern = `%${searchText.replace(/[!%_]/g, '!$&')}%`;
+
       try {
         const documents = db.prepare(`
           SELECT
@@ -227,8 +240,9 @@ function createDocumentsRouter(db, options = {}) {
           FROM documents
           JOIN users AS uploader ON uploader.id = documents.uploaded_by
           WHERE documents.child_id = ?
+            AND documents.original_name LIKE ? ESCAPE '!'
           ORDER BY documents.uploaded_at DESC, documents.id DESC
-        `).all(Number(req.params.childId));
+        `).all(Number(req.params.childId), searchPattern);
 
         return res.status(200).json({ documents });
       } catch (error) {
