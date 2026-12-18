@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import DocumentUpload from './DocumentUpload'
 import DocumentDetails from './DocumentDetails'
+import DocumentSharedWith from './DocumentSharedWith'
 import uploadIcon from './assets/document-upload.svg'
 import searchIcon from './assets/document-search.svg'
 import './Documents.css'
@@ -176,6 +177,7 @@ export default function DocumentsPage({ childId, token, user }) {
                       <th scope="col">Type</th>
                       <th scope="col">Uploaded by</th>
                       <th scope="col">Date</th>
+                      <th scope="col">Shared with</th>
                     </tr>
                   </thead>
 
@@ -235,6 +237,13 @@ export default function DocumentsPage({ childId, token, user }) {
                           >
                             {formatDate(document.uploaded_at)}
                           </time>
+                        </td>
+
+                        <td className="documents-sharing-cell">
+                          <DocumentSharedWith
+                            recipients={document.shared_with}
+                            isPrivate={document.is_private}
+                          />
                         </td>
                       </tr>
                     ))}
