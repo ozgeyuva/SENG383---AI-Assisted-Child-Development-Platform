@@ -197,3 +197,80 @@ test('refreshes the list after a successful document upload', async () => {
   expect(url).toBe('/api/children/10/documents')
   expect(options.headers.Authorization).toBe('Bearer parent-token')
 })
+test('searches document names ignoring case and surrounding spaces', async () => {
+  fetchMock.mockResolvedValue(listResponse(documents))
+
+  renderPage()
+
+  await screen.findByRole('table')
+
+  fireEvent.change(screen.getByLabelText('Search documents'), {
+    target: { value: '  REPORT.PDF  ' },
+  })
+
+  const table = screen.getByRole('table')
+
+  expect(
+    within(table).getByRole('button', { name: 'report.pdf' })
+  ).toBeInTheDocument()
+
+  expect(
+    within(table).queryByRole('button', { name: 'assessment.png' })
+  ).not.toBeInTheDocument()
+
+  expect(within(table).getAllByRole('row')).toHaveLength(2)
+
+  fireEvent.change(screen.getByLabelText('Search documents'), {
+    target: { value: '' },
+  })
+
+  expect(
+    within(table).getByRole('button', { name: 'assessment.png' })
+  ).toBeInTheDocument()
+
+  expect(within(table).getAllByRole('row')).toHaveLength(3)
+})
+
+test('shows no matching results without displaying stale document actions', async () => {
+  fetchMock.mockResolvedValue(listResponse(documents))
+
+  renderPage()
+
+  await screen.findByRole('table')
+
+  fireEvent.change(screen.getByLabelText('Search documents'), {
+    target: { value: 'nonexistent-document' },
+  })
+
+  expect(
+    screen.getByText('No documents match your search or category.')
+  ).toBeInTheDocument()
+
+  expect(
+    within(screen.getByRole('table')).getAllByRole('row')
+  ).toHaveLength(1)
+
+  expect(
+    screen.queryByRole('button', { name: 'View', exact: true })
+  ).not.toBeInTheDocument()
+
+  expect(
+    screen.queryByRole('button', { name: 'Download', exact: true })
+  ).not.toBeInTheDocument()
+
+  expect(
+    screen.queryByText('No documents yet. Upload your first document.')
+  ).not.toBeInTheDocument()
+
+  fireEvent.change(screen.getByLabelText('Search documents'), {
+    target: { value: '' },
+  })
+
+  expect(
+    screen.queryByText('No documents match your search or category.')
+  ).not.toBeInTheDocument()
+
+  expect(
+    within(screen.getByRole('table')).getAllByRole('row')
+  ).toHaveLength(3)
+})
