@@ -646,3 +646,78 @@
   font-size: 11px;
   text-decoration: underline;
 }
+
+/* KAN-169: Shared with column from the Figma document table. */
+.documents-table th:nth-child(1),
+.documents-table td:nth-child(1) { width: 34%; }
+.documents-table th:nth-child(2),
+.documents-table td:nth-child(2) { width: 16%; }
+.documents-table th:nth-child(3),
+.documents-table td:nth-child(3) { width: 20%; }
+.documents-table th:nth-child(4),
+.documents-table td:nth-child(4) { width: 13%; }
+.documents-table th:nth-child(5),
+.documents-table td:nth-child(5) { width: 17%; }
+
+.document-shared-with {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.document-shared-with > li {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.document-recipient-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #298575;
+  color: white;
+  font-size: 8px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: help;
+}
+
+.document-recipient-avatar.tone-teacher { background: #446b9d; }
+.document-recipient-avatar.tone-psychologist { background: #78509d; }
+.document-recipient-avatar.tone-coach { background: #a95c34; }
+
+.document-recipient-avatar:focus-visible {
+  outline: 2px solid #298575;
+  outline-offset: 3px;
+}
+
+.document-private {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  color: #7a8d93;
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.document-private > img { flex-shrink: 0; }
+
+.document-sharing-unavailable {
+  color: #7a8d93;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+@media (max-width: 600px) {
+  .documents-table { min-width: 580px; }
+}
