@@ -270,6 +270,8 @@ export default function DocumentsPage({ childId, token, user }) {
             document={selectedDocument}
             childId={childId}
             token={token}
+            canManageSharing={user?.role === 'parent'}
+            onSharingChanged={() => setVersion(previous => previous + 1)}
           />
         ) : (
           <aside
