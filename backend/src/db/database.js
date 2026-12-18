@@ -8,26 +8,22 @@ function createDatabase(filename = ':memory:') {
   try {
     db.pragma('foreign_keys = ON');
 
-   const migrations = [
-  '001_create_users.sql',
-  '002_create_children.sql',
-  '003_create_tasks.sql',
-  '004_create_child_accounts.sql',
-  '005_create_child_specialist_links.sql',
-  '006_create_events.sql',
-  '007_create_documents.sql',
-  '008_create_document_specialist_permissions.sql',
-  '009_create_observations.sql'
-];
+    const migrations = [
+      '001_create_users.sql',
+      '002_create_children.sql',
+      '003_create_tasks.sql',
+      '004_create_child_accounts.sql',
+      '005_create_child_specialist_links.sql',
+      '006_create_events.sql',
+      '007_create_documents.sql',
+      '008_create_document_specialist_permissions.sql',
+      '009_create_observations.sql',
+      '010_create_document_sharing_settings.sql'
+    ];
 
     db.transaction(() => {
       for (const migration of migrations) {
-        const migrationPath = path.join(
-          __dirname,
-          'migrations',
-          migration
-        );
-
+        const migrationPath = path.join(__dirname, 'migrations', migration);
         const sql = fs.readFileSync(migrationPath, 'utf8');
         db.exec(sql);
       }
