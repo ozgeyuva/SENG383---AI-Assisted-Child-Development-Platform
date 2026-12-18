@@ -112,8 +112,60 @@ function setDocumentSharing(db, childId, documentId, parentId, specialistIds) {
   })();
 }
 
+// Call only with document rows already filtered by current user access.
+// Read child-scoped settings once, rather than running a query for each row.
+function withDocumentSharingMetadata(db, childId, documents) {
+  if (documents.length === 0) return [];
+  if (documents.some(document => document.child_id !== childId)) {
+    throw new Error('Document metadata child scope mismatch');
+  }
+
+  const linked = db.prepare(`
+    SELECT account.id, account.first_name, account.last_name,
+           links.specialist_type
+    FROM child_specialist_links AS links
+    JOIN users AS account ON account.id = links.specialist_id
+    WHERE links.child_id = ? AND account.role = 'specialist'
+    ORDER BY account.id ASC
+  `).all(childId);
+
+  const configured = new Set(db.prepare(`
+    SELECT settings.document_id
+    FROM document_sharing_settings AS settings
+    JOIN documents ON documents.id = settings.document_id
+    WHERE documents.child_id = ?
+  `).all(childId).map(row => row.document_id));
+
+  const grants = new Map();
+  for (const row of db.prepare(`
+    SELECT permissions.document_id, permissions.specialist_id
+    FROM document_specialist_permissions AS permissions
+    JOIN documents ON documents.id = permissions.document_id
+    WHERE documents.child_id = ?
+  `).all(childId)) {
+    if (!grants.has(row.document_id)) grants.set(row.document_id, new Set());
+    grants.get(row.document_id).add(row.specialist_id);
+  }
+
+  return documents.map(document => {
+    const selected = configured.has(document.id);
+    const recipients = linked.filter(specialist =>
+      !selected || specialist.id === document.uploaded_by ||
+      grants.get(document.id)?.has(specialist.id)
+    );
+
+    return {
+      ...document,
+      sharing_mode: selected ? 'selected' : 'all_linked',
+      shared_with: recipients.map(specialist => ({ ...specialist })),
+      is_private: recipients.length === 0
+    };
+  });
+}
+
 module.exports = {
   getDocumentSharing,
   setDocumentSharing,
+  withDocumentSharingMetadata,
   DocumentSharingError
 };

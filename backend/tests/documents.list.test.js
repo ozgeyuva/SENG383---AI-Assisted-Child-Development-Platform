@@ -90,7 +90,10 @@ describe('Document list API', () => {
       category: 'Reports',
       uploaded_at: expect.any(String),
       uploader_name: 'Demo Parent',
-      uploader_role: 'parent'
+      uploader_role: 'parent',
+      sharing_mode: 'all_linked',
+      shared_with: [],
+      is_private: true
     });
   });
 
@@ -412,5 +415,210 @@ describe('Document list API', () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ documents: [] });
+  });
+
+  function addSharingSpecialist(email, selectedChild = childId) {
+    const result = db.prepare(`
+      INSERT INTO users (first_name, last_name, email, password_hash, role)
+      VALUES ('Linked', 'Specialist', ?, 'test-only', 'specialist')
+    `).run(email);
+    const id = Number(result.lastInsertRowid);
+    db.prepare(`
+      INSERT INTO child_specialist_links (child_id, specialist_id, specialist_type)
+      VALUES (?, ?, 'Teacher')
+    `).run(selectedChild, id);
+    return id;
+  }
+
+  async function updateSharing(selectedDocument, ids) {
+    const result = await request(app)
+      .put(`/api/children/${childId}/documents/${selectedDocument}/permissions`)
+      .set('Authorization', `Bearer ${tokenFor(parent)}`)
+      .send({ specialist_ids: ids });
+    expect(result.status).toBe(200);
+    return result;
+  }
+
+  test('returns currently linked recipients for the default all-linked sharing mode', async () => {
+    linkSpecialist();
+    const secondId = addSharingSpecialist('metadata-second@example.test');
+    addDocument(childId, parent.id, 'metadata-default');
+    const response = await listAs(parent);
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.body.documents[0]).toMatchObject({
+      sharing_mode: 'all_linked',
+      is_private: false,
+      shared_with: [
+        { id: specialist.id, first_name: 'Demo', last_name: 'Specialist', specialist_type: 'Teacher' },
+        { id: secondId, first_name: 'Linked', last_name: 'Specialist', specialist_type: 'Teacher' }
+      ]
+    });
+    expect(response.body.documents[0]).not.toHaveProperty('storage_key');
+    for (const recipient of response.body.documents[0].shared_with) {
+      expect(Object.keys(recipient).sort()).toEqual([
+        'first_name', 'id', 'last_name', 'specialist_type'
+      ]);
+    }
+  });
+
+  test('returns each document own selected recipients without mixing rows', async () => {
+    linkSpecialist();
+    const secondId = addSharingSpecialist('metadata-isolation@example.test');
+    const firstId = addDocument(childId, parent.id, 'metadata-first');
+    const secondDocument = addDocument(childId, parent.id, 'metadata-second');
+    await updateSharing(firstId, [specialist.id]);
+    await updateSharing(secondDocument, [secondId]);
+    const response = await listAs(parent);
+    expect(response.status).toBe(200);
+    const first = response.body.documents.find(item => item.id === firstId);
+    const second = response.body.documents.find(item => item.id === secondDocument);
+    expect(first.sharing_mode).toBe('selected');
+    expect(first.shared_with.map(item => item.id)).toEqual([specialist.id]);
+    expect(second.shared_with.map(item => item.id)).toEqual([secondId]);
+    expect(first.is_private).toBe(false);
+    expect(second.is_private).toBe(false);
+  });
+
+  test('marks an explicitly restricted parent-uploaded document as Private', async () => {
+    linkSpecialist();
+    const documentId = addDocument(childId, parent.id, 'metadata-private');
+    await updateSharing(documentId, []);
+    const response = await listAs(parent);
+    expect(response.status).toBe(200);
+    expect(response.body.documents[0]).toMatchObject({
+      id: documentId,
+      sharing_mode: 'selected',
+      shared_with: [],
+      is_private: true
+    });
+    expect((await listAs(specialist)).body.documents).toEqual([]);
+  });
+
+  test('includes the linked uploader and does not incorrectly label the document Private', async () => {
+    linkSpecialist();
+    const documentId = addDocument(childId, specialist.id, 'metadata-uploader');
+    await updateSharing(documentId, []);
+    const response = await listAs(parent);
+    expect(response.status).toBe(200);
+    expect(response.body.documents[0].shared_with.map(item => item.id))
+      .toEqual([specialist.id]);
+    expect(response.body.documents[0].is_private).toBe(false);
+  });
+
+  test('removes an unlinked specialist from metadata even if a stale grant exists', async () => {
+    linkSpecialist();
+    const documentId = addDocument(childId, parent.id, 'metadata-revocation');
+    await updateSharing(documentId, [specialist.id]);
+    const before = await listAs(parent);
+    expect(before.body.documents[0].shared_with.map(item => item.id))
+      .toEqual([specialist.id]);
+
+    const unlink = await request(app)
+      .delete(`/api/children/${childId}/specialists/${specialist.id}`)
+      .set('Authorization', `Bearer ${tokenFor(parent)}`)
+      .send({ confirmed: true });
+    expect(unlink.status).toBe(204);
+    db.prepare(`
+      INSERT INTO document_specialist_permissions (document_id, specialist_id)
+      VALUES (?, ?)
+    `).run(documentId, specialist.id);
+
+    const after = await listAs(parent);
+    expect(after.status).toBe(200);
+    expect(after.body.documents[0].shared_with).toEqual([]);
+    expect(after.body.documents[0].is_private).toBe(true);
+    expect((await listAs(specialist)).status).toBe(403);
+  });
+
+  test('does not report a recipient whose current account role is no longer specialist', async () => {
+    linkSpecialist();
+    const documentId = addDocument(childId, parent.id, 'metadata-role-change');
+    await updateSharing(documentId, [specialist.id]);
+    db.prepare("UPDATE users SET role = 'child' WHERE id = ?").run(specialist.id);
+    const response = await listAs(parent);
+    expect(response.status).toBe(200);
+    expect(response.body.documents[0].shared_with).toEqual([]);
+    expect(response.body.documents[0].is_private).toBe(true);
+  });
+
+  test('does not expose recipients linked only to a different child', async () => {
+    linkSpecialist();
+    const documentId = addDocument(childId, parent.id, 'metadata-child-scope');
+    const otherChild = Number(db.prepare(`
+      INSERT INTO children (parent_id, first_name, last_name, date_of_birth, grade)
+      VALUES (?, 'Ada', 'Demo', '2018-05-10', '3')
+    `).run(parent.id).lastInsertRowid);
+    const outsiderId = addSharingSpecialist('metadata-outsider@example.test', otherChild);
+    await updateSharing(documentId, [specialist.id]);
+    db.prepare(`
+      INSERT INTO document_specialist_permissions (document_id, specialist_id)
+      VALUES (?, ?)
+    `).run(documentId, outsiderId);
+
+    const response = await listAs(parent);
+    expect(response.status).toBe(200);
+    const ids = response.body.documents[0].shared_with.map(item => item.id);
+    expect(ids).toEqual([specialist.id]);
+    expect(ids).not.toContain(outsiderId);
+  });
+
+  test('returns sharing metadata only for documents the requesting specialist can access', async () => {
+    linkSpecialist();
+    const hiddenId = addDocument(childId, parent.id, 'metadata-hidden');
+    const visibleId = addDocument(childId, parent.id, 'metadata-visible');
+    db.prepare('UPDATE documents SET original_name = ? WHERE id = ?')
+      .run('Private health report.pdf', hiddenId);
+    await updateSharing(hiddenId, []);
+
+    const response = await listAs(specialist);
+    expect(response.status).toBe(200);
+    expect(response.body.documents.map(item => item.id)).toEqual([visibleId]);
+    expect(response.body.documents[0].shared_with.map(item => item.id))
+      .toEqual([specialist.id]);
+    expect(JSON.stringify(response.body)).not.toContain('Private health report.pdf');
+    expect(response.body.documents[0]).not.toHaveProperty('storage_key');
+  });
+
+  test('preserves sharing metadata when name and category filters are combined', async () => {
+    linkSpecialist();
+    const matchingId = addDocument(childId, parent.id, 'metadata-filter-match');
+    addDocument(childId, parent.id, 'metadata-filter-other');
+    db.prepare(`
+      UPDATE documents SET original_name = 'Medical report.pdf', category = 'Health'
+      WHERE id = ?
+    `).run(matchingId);
+    await updateSharing(matchingId, [specialist.id]);
+
+    const response = await listAs(parent).query({ search: 'Medical', category: 'Health' });
+    expect(response.status).toBe(200);
+    expect(response.body.documents).toHaveLength(1);
+    expect(response.body.documents[0]).toMatchObject({
+      id: matchingId,
+      sharing_mode: 'selected',
+      is_private: false
+    });
+    expect(response.body.documents[0].shared_with.map(item => item.id))
+      .toEqual([specialist.id]);
+  });
+
+  test('returns updated recipients on the next request using the same token', async () => {
+    linkSpecialist();
+    const secondId = addSharingSpecialist('metadata-refresh@example.test');
+    const documentId = addDocument(childId, parent.id, 'metadata-refresh');
+    const authorization = `Bearer ${tokenFor(parent)}`;
+    const url = `/api/children/${childId}/documents`;
+
+    await updateSharing(documentId, [specialist.id]);
+    const before = await request(app).get(url).set('Authorization', authorization);
+    expect(before.status).toBe(200);
+    expect(before.body.documents[0].shared_with.map(item => item.id))
+      .toEqual([specialist.id]);
+
+    await updateSharing(documentId, [secondId]);
+    const after = await request(app).get(url).set('Authorization', authorization);
+    expect(after.status).toBe(200);
+    expect(after.headers['cache-control']).toBe('no-store');
+    expect(after.body.documents[0].shared_with.map(item => item.id)).toEqual([secondId]);
   });
 });
