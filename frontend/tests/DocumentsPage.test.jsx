@@ -274,3 +274,141 @@ test('shows no matching results without displaying stale document actions', asyn
     within(screen.getByRole('table')).getAllByRole('row')
   ).toHaveLength(3)
 })
+test.each([
+  'Reports',
+  'Assessments',
+  'Health',
+  'Forms',
+])('filters documents by the %s category', async category => {
+  const categoryDocuments = [
+    'Reports',
+    'Assessments',
+    'Health',
+    'Forms',
+  ].map((item, index) => ({
+    ...documents[0],
+    id: 100 + index,
+    category: item,
+    original_name: `${item.toLowerCase()}.pdf`,
+  }))
+
+  fetchMock.mockResolvedValue(listResponse(categoryDocuments))
+
+  renderPage()
+  await screen.findByRole('table')
+
+  const filter = screen.getByRole('button', {
+    name: category,
+    exact: true,
+  })
+
+  fireEvent.click(filter)
+
+  expect(filter).toHaveAttribute('aria-pressed', 'true')
+
+  const table = screen.getByRole('table')
+
+  expect(within(table).getAllByRole('row')).toHaveLength(2)
+
+  expect(
+    within(table).getByRole('button', {
+      name: `${category.toLowerCase()}.pdf`,
+      exact: true,
+    })
+  ).toBeInTheDocument()
+
+  for (const document of categoryDocuments) {
+    if (document.category !== category) {
+      expect(
+        within(table).queryByRole('button', {
+          name: document.original_name,
+          exact: true,
+        })
+      ).not.toBeInTheDocument()
+    }
+  }
+})
+
+test('combines category and search and preserves search when selecting All', async () => {
+  fetchMock.mockResolvedValue(listResponse(documents))
+
+  renderPage()
+  await screen.findByRole('table')
+
+  const search = screen.getByLabelText('Search documents')
+
+  fireEvent.change(search, {
+    target: { value: 'report' },
+  })
+
+  fireEvent.click(screen.getByRole('button', {
+    name: 'Assessments',
+    exact: true,
+  }))
+
+  expect(
+    screen.getByText('No documents match your search or category.')
+  ).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', {
+    name: 'All · 2',
+    exact: true,
+  }))
+
+  expect(search).toHaveValue('report')
+
+  const table = screen.getByRole('table')
+
+  expect(
+    within(table).getByRole('button', { name: 'report.pdf' })
+  ).toBeInTheDocument()
+
+  expect(
+    within(table).queryByRole('button', { name: 'assessment.png' })
+  ).not.toBeInTheDocument()
+
+  fireEvent.change(search, {
+    target: { value: '' },
+  })
+
+  expect(within(table).getAllByRole('row')).toHaveLength(3)
+
+  expect(
+    screen.getByRole('button', { name: 'All · 2', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('keeps upload available when a category has no documents', async () => {
+  fetchMock.mockResolvedValue(listResponse(documents))
+
+  renderPage()
+  await screen.findByRole('table')
+
+  fireEvent.click(screen.getByRole('button', {
+    name: 'Health',
+    exact: true,
+  }))
+
+  expect(
+    screen.getByText('No documents match your search or category.')
+  ).toBeInTheDocument()
+
+  expect(screen.getByLabelText('Document file')).toBeEnabled()
+
+  expect(
+    screen.queryByRole('button', { name: 'View', exact: true })
+  ).not.toBeInTheDocument()
+
+  expect(
+    screen.queryByRole('button', { name: 'Download', exact: true })
+  ).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', {
+    name: 'All · 2',
+    exact: true,
+  }))
+
+  expect(
+    within(screen.getByRole('table')).getAllByRole('row')
+  ).toHaveLength(3)
+})
