@@ -1,12 +1,51 @@
 const express = require('express');
 const { createRequireAuth } = require('../middleware/auth');
 const { createRequireRole } = require('../middleware/access');
+const { findChildIdForUser } = require('../db/childAccounts');
+const { completeTaskForChild } = require('../db/tasks');
 
 function createTasksRouter(db, options = {}) {
   const router = express.Router();
 
   router.use(createRequireAuth(options));
   const requireTaskAccessRole = createRequireRole(db, ['parent', 'specialist']);
+  const requireChildRole = createRequireRole(db, ['child']);
+
+  // Child identity always comes from the current account mapping, not request data.
+  const listOwnTasks = db.transaction((userId) => {
+    const childId = findChildIdForUser(db, userId);
+    if (!childId) return null;
+    return db.prepare(`
+      SELECT id, child_id, assigned_by, title, description, category,
+             due_date, status, created_at, completed_at
+      FROM tasks WHERE child_id = ? ORDER BY due_date ASC, id ASC
+    `).all(childId);
+  });
+
+  router.get('/mine', requireChildRole, (req, res, next) => {
+    try {
+      const tasks = listOwnTasks(req.auth.userId);
+      if (!tasks) return res.status(403).json({ error: 'Child profile is not accessible' });
+      return res.json({ tasks });
+    } catch (error) { return next(error); }
+  });
+
+  const completeOwnTask = db.transaction((userId, taskId) => {
+    const childId = findChildIdForUser(db, userId);
+    return childId ? completeTaskForChild(db, taskId, childId) : null;
+  });
+
+  router.patch('/:taskId/complete', requireChildRole, (req, res, next) => {
+    try {
+      const { taskId } = req.params;
+      if (!/^[1-9]\d*$/.test(taskId) || !Number.isSafeInteger(Number(taskId))) {
+        return res.status(400).json({ error: 'Invalid task ID', field: 'taskId' });
+      }
+      const task = completeOwnTask.immediate(req.auth.userId, Number(taskId));
+      if (!task) return res.status(403).json({ error: 'Task is not accessible' });
+      return res.json({ task });
+    } catch (error) { return next(error); }
+  });
 
   function findAccessibleChild(childId, { role, userId }) {
     const query = role === 'parent'
