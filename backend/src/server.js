@@ -15,8 +15,17 @@ const db = createDatabase(
 const app = createApp(db, { jwtSecret: process.env.JWT_SECRET });
 const port = process.env.PORT || 3000;
 
-const server = app.listen(port, '127.0.0.1', () => {
+const server = app.listen(port, '127.0.0.1', (error) => {
+    if (error) return;
     console.log(`API running at http://127.0.0.1:${port}`);
+});
+
+server.on('error', (error) => {
+    console.error(error.code === 'EADDRINUSE'
+        ? `Port ${port} is already in use. Stop the existing backend before starting this version.`
+        : `Could not start API: ${error.message}`);
+    db.close();
+    process.exitCode = 1;
 });
 
 process.on('SIGINT', () => {

@@ -168,3 +168,39 @@ Responses:
 Rejected requests do not create tasks. The API rechecks the stored account
 role and child ownership or specialist linkage on every request. Task listing and completion are
 separate work items.
+
+## Child code login (SRS FR-M1-10–13)
+
+The parent selects a child, opens **Access Permission**, and uses **Generate
+child login code** in the child-account card. The child chooses **Child log in**
+on the login screen and enters the eight-character code. No child email or
+password is required. Child task completion remains a separate M4 feature.
+
+- `POST /api/children/:childId/login-code`: owner-parent JWT required.
+  Returns 201 with `{ code, expiresAt }`; inaccessible profiles return 403.
+- `POST /api/auth/child-login`: accepts `{ code }`; returns the existing
+  `{ token, user }` session contract with Child role and childId. Invalid,
+  expired, replaced and used codes all return the same 401 message.
+- Codes expire after ten minutes. Generating a new code revokes the previous
+  unused code. Redemption, account linking and code consumption are atomic.
+  Existing child accounts are reused; otherwise an internal account with a
+  random, undisclosed password and reserved .invalid email is created to reuse
+  the current users/child_accounts/JWT authorization model.
+- Only an HMAC digest is stored, keyed by JWT_SECRET; raw codes are returned
+  once to the parent with Cache-Control: no-store. Codes are not logged.
+  Changing JWT_SECRET also invalidates outstanding codes.
+- Five consecutive failed code attempts block the client IP for ten minutes.
+  A successful login resets the counter. Persistent SQLite counters survive
+  application restarts. A 429 includes Retry-After in seconds.
+- Client identity uses Express req.ip with the existing default trust-proxy
+  setting (false), so arbitrary X-Forwarded-For cannot bypass the limit.
+  A future reverse-proxy deployment must explicitly configure its trusted proxy
+  addresses before relying on per-client limits.
+
+Migration 011 adds code and attempt storage through createDatabase. The normal
+server startup applies it; do not manually edit an existing database. Public
+child registration remains disabled and parent/specialist login is unchanged.
+
+Checks: backend `npm test`; frontend `npm test`, `npm run lint`,
+`npm run build`; browser acceptance:
+`npx playwright test child-code-login.e2e.js --workers=1` from frontend.

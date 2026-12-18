@@ -1,6 +1,7 @@
 import './Profiles.css'
 import { useEffect, useState } from 'react'
 import SpecialistLinkForm from './SpecialistLinkForm'
+import ChildLoginCode from './ChildLoginCode'
 
 function LinkedSpecialists({ childId, token, childName = 'your child' }) {
   const [specialists, setSpecialists] = useState([])
@@ -143,6 +144,7 @@ function LinkedSpecialists({ childId, token, childName = 'your child' }) {
           <h2>{childName}’s child account</h2>
           <p>{childName} can only see their own tasks and schedule. Specialist entries, documents, and statistics are hidden from the child account.</p>
           <strong>This privacy setting cannot be changed.</strong>
+          <ChildLoginCode key={JSON.stringify([childId, token])} childId={childId} token={token} />
         </section>
       </div>
       </div>

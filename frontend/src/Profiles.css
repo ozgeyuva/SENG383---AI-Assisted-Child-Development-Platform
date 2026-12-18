@@ -155,6 +155,13 @@
   .access-list .profile-line { flex-wrap: wrap; }
 }
 
+.child-login-code { margin-top: 18px; border-top: 1px solid #e2e9e5; padding-top: 14px; }
+.child-login-code > button { width: 100%; border: 1px solid #257f72; border-radius: 8px; padding: 11px 14px; background: #257f72; color: white; font: inherit; font-weight: 600; cursor: pointer; }
+.child-login-code > button:disabled { opacity: .6; cursor: wait; }
+.child-login-code > button:focus-visible { outline: 3px solid #c7dfd5; outline-offset: 3px; }
+.child-code-result { display: grid; gap: 10px; padding-top: 16px; }
+.child-code-result output { display: block; border-radius: 8px; padding: 14px; background: #e4f1eb; color: #257f72; font-size: 24px; font-weight: 700; letter-spacing: .16em; text-align: center; overflow-wrap: anywhere; }
+.child-login-code [role="alert"] { color: #982e1e; }
 .program-shell:has(.access-view) #specialists { margin: 0; }
 @media (min-width: 1001px) {
   .program-shell:has(.access-view) { grid-template-columns: 17.7% minmax(0, 1fr); }
