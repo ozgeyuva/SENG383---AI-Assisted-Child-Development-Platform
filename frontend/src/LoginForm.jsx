@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import AuthLayout from './AuthLayout'
+import ChildCodeLogin from './ChildCodeLogin'
 
 function LoginForm({ onLogin, onRegister }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [childLogin, setChildLogin] = useState(false)
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -57,6 +59,8 @@ function LoginForm({ onLogin, onRegister }) {
     }
   }
 
+  if (childLogin) return <ChildCodeLogin onLogin={onLogin} onBack={() => setChildLogin(false)} />
+
   return (
     <AuthLayout
       title="Log in"
@@ -82,6 +86,9 @@ function LoginForm({ onLogin, onRegister }) {
         </fieldset>
         {error && <p role="alert">{error}</p>}
       </form>
+      <p className="auth-switch">
+        <button type="button" disabled={isSubmitting} onClick={() => setChildLogin(true)}>Child log in</button>
+      </p>
       <p className="auth-switch">
         Don’t have an account?{' '}
         <button type="button" onClick={onRegister} disabled={isSubmitting}>Sign up now.</button>
