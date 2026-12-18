@@ -9,6 +9,7 @@ const { getAccessibleDocument, DOCUMENT_ACCESS_CONDITION } = require('../db/docu
 const {
   getDocumentSharing,
   setDocumentSharing,
+  withDocumentSharingMetadata,
   DocumentSharingError
 } = require('../db/documentSharing');
 const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
@@ -272,7 +273,14 @@ function createDocumentsRouter(db, options = {}) {
           selectedCategory
         });
 
-        return res.status(200).json({ documents });
+        const sharedDocuments = withDocumentSharingMetadata(
+          db,
+          Number(req.params.childId),
+          documents
+        );
+
+        res.set('Cache-Control', 'no-store');
+        return res.status(200).json({ documents: sharedDocuments });
       } catch (error) {
         return next(error);
       }
