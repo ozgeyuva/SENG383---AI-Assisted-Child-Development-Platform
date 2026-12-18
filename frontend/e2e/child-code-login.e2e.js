@@ -1,0 +1,26 @@
+import { test, expect } from '@playwright/test'
+
+test('parent creates a code, child logs in once and sees only their own schedule', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Email').fill('parent@example.test')
+  await page.getByLabel('Password').fill('Demo1234!')
+  await page.getByRole('button', { name: 'Log in', exact: true }).click()
+  await page.getByLabel('Select your child').selectOption({ label: 'Deniz Demo — Grade 4' })
+  await page.getByRole('link', { name: 'Access Permission' }).click()
+  await page.getByRole('button', { name: 'Generate child login code' }).click()
+  const code = await page.getByLabel('Child login code', { exact: true }).innerText()
+  expect(code).toMatch(/^[A-Z2-9]{8}$/)
+  await page.getByRole('button', { name: 'Logout', exact: true }).click()
+  await page.getByRole('button', { name: 'Child log in', exact: true }).click()
+  await page.getByLabel('Login code', { exact: true }).fill(code)
+  await page.getByRole('button', { name: 'Log in with code' }).click()
+  await expect(page.getByRole('heading', { name: 'My Calendar', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add Event', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Access Permission' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Logout', exact: true }).click()
+  await page.getByRole('button', { name: 'Child log in', exact: true }).click()
+  await page.getByLabel('Login code', { exact: true }).fill(code)
+  await page.getByRole('button', { name: 'Log in with code' }).click()
+  await expect(page.getByRole('alert')).toContainText('incorrect, expired or already used')
+})
+
