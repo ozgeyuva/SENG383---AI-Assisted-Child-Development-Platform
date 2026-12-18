@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { profileAge } from './profileAge'
 import logo from './assets/lumi-logo.png'
 import ChildSchedule from './ChildSchedule'
 import AssignedTasks from './AssignedTasks'
-import TaskSidebar from './TaskSidebar'
+import TaskIcon from './TaskIcon'
 import Observations from './Observations'
 import DocumentsPage from './DocumentsPage'
 import './Profiles.css'
 import './Tasks.css'
+import './SpecialistLayout.css'
 
 function SpecialistDashboard({ user, token, onLogout }) {
   const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ')
@@ -24,6 +25,11 @@ function SpecialistDashboard({ user, token, onLogout }) {
   const [area, setArea] = useState('')
   const [notesChildId, setNotesChildId] = useState(null)
   const [documentsChildId, setDocumentsChildId] = useState(null)
+  const [calendarChildId, setCalendarChildId] = useState(null)
+  const calendarPickerId = useId()
+  const calendarChild = children.find(child => child.id === calendarChildId)
+    || children[0]
+    || null
 
   const documentsChild = children.find(
     child => child.id === documentsChildId
@@ -83,51 +89,8 @@ function SpecialistDashboard({ user, token, onLogout }) {
     setAttempt(previous => previous + 1)
   }
 
-  if (view === 'tasks') {
-    return (
-      <main className="srs-task-shell">
-        <TaskSidebar
-          specialist
-          user={user}
-          active={taskPage}
-          onLogout={onLogout}
-          onNavigate={{
-            'My Children': () => setView('children'),
-            'Assigned Tasks': () => {
-              setNewEntry(false)
-              setSelectedChildId(null)
-              setTaskNavigationVersion(value => value + 1)
-            },
-            'New Entry': () => {
-              setNewEntry(true)
-              setSelectedChildId(null)
-              setTaskNavigationVersion(value => value + 1)
-            },
-          }}
-        />
-
-        <div className="srs-task-content">
-          <AssignedTasks
-            key={JSON.stringify([
-              selectedChildId,
-              newEntry,
-              token,
-              taskNavigationVersion,
-            ])}
-            children={children}
-            token={token}
-            user={user}
-            initialChildId={selectedChildId}
-            newEntry={newEntry}
-            onPageChange={setTaskPage}
-          />
-        </div>
-      </main>
-    )
-  }
-
   return (
-    <main className="support-view">
+    <main className="support-view srs-task-shell specialist-shell">
       <aside>
         <img src={logo} alt="Lumi" />
 
@@ -136,46 +99,64 @@ function SpecialistDashboard({ user, token, onLogout }) {
           <small>Specialist Dashboard</small>
         </div>
 
-        <a
-          href="#linked-children"
-          onClick={() => setView('children')}
-        >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            aria-hidden="true"
+        <nav aria-label="Specialist navigation">
+          <a
+            href="#linked-children"
+            className={view === 'children' || view === 'documents' ? 'active' : ''}
+            aria-current={view === 'children' || view === 'documents' ? 'page' : undefined}
+            onClick={event => {
+              event.preventDefault()
+              setView('children')
+            }}
           >
-            <circle cx="9" cy="7" r="4" />
-            <path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4a4 4 0 0 1 0 7m1 2q5 1 5 8" />
-          </svg>
-          My Children
-        </a>
+            <TaskIcon name="people" />
+            My Children
+          </a>
 
-        <button
-          type="button"
-          className="srs-specialist-nav"
-          onClick={() => {
-            setView('tasks')
-            setNewEntry(false)
-          }}
-        >
-          Assigned Tasks
-        </button>
+          <button
+            type="button"
+            className={view === 'calendar' ? 'active' : ''}
+            aria-current={view === 'calendar' ? 'page' : undefined}
+            disabled={loading || !!error}
+            onClick={() => setView('calendar')}
+          >
+            <TaskIcon name="calendar" />
+            My Calendar
+          </button>
 
-        <button
-          type="button"
-          className="srs-specialist-nav"
-          disabled={!children.length}
-          onClick={() => {
-            setView('tasks')
-            setNewEntry(true)
-          }}
-        >
-          + New Entry
-        </button>
+          <button
+            type="button"
+            className={view === 'tasks' && taskPage !== 'New Entry' ? 'active' : ''}
+            aria-current={view === 'tasks' && taskPage !== 'New Entry' ? 'page' : undefined}
+            onClick={() => {
+              setNewEntry(false)
+              setSelectedChildId(null)
+              setTaskPage('Assigned Tasks')
+              setTaskNavigationVersion(value => value + 1)
+              setView('tasks')
+            }}
+          >
+            <TaskIcon name="tasks" />
+            Assigned Tasks
+          </button>
+
+          <button
+            type="button"
+            disabled={!children.length}
+            className={view === 'tasks' && taskPage === 'New Entry' ? 'active' : ''}
+            aria-current={view === 'tasks' && taskPage === 'New Entry' ? 'page' : undefined}
+            onClick={() => {
+              setNewEntry(true)
+              setSelectedChildId(null)
+              setTaskPage('New Entry')
+              setTaskNavigationVersion(value => value + 1)
+              setView('tasks')
+            }}
+          >
+            <TaskIcon name="plus" />
+            New Entry
+          </button>
+        </nav>
 
         <footer>
           <h2>Welcome, {fullName}!</h2>
@@ -185,7 +166,59 @@ function SpecialistDashboard({ user, token, onLogout }) {
       </aside>
 
       <div className="support-content">
-        {view === 'documents' ? (
+        {view === 'tasks' ? (
+          <div className="specialist-task-content">
+            <AssignedTasks
+              key={JSON.stringify([
+                selectedChildId,
+                newEntry,
+                token,
+                taskNavigationVersion,
+              ])}
+              children={children}
+              token={token}
+              user={user}
+              initialChildId={selectedChildId}
+              newEntry={newEntry}
+              onPageChange={setTaskPage}
+            />
+          </div>
+        ) : view === 'calendar' ? (
+          <section className="specialist-calendar" aria-labelledby="specialist-calendar-title">
+            <header className="specialist-calendar-heading">
+              <strong>SPECIALIST</strong>
+              <h1 id="specialist-calendar-title">My Calendar</h1>
+              <p>View and manage activities for the children linked to your account.</p>
+            </header>
+
+            {calendarChild ? (
+              <>
+                <div className="specialist-calendar-picker">
+                  <label htmlFor={calendarPickerId}>Select a child for calendar</label>
+                  <select
+                    id={calendarPickerId}
+                    value={String(calendarChild.id)}
+                    onChange={event => setCalendarChildId(Number(event.target.value))}
+                  >
+                    {children.map(child => (
+                      <option key={child.id} value={String(child.id)}>
+                        {child.first_name} {child.last_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <ChildSchedule
+                  key={JSON.stringify([calendarChild.id, token])}
+                  childId={calendarChild.id}
+                  token={token}
+                />
+              </>
+            ) : (
+              <p>No children linked to your account yet.</p>
+            )}
+          </section>
+        ) : view === 'documents' ? (
           <>
             <div className="profile-line">
               <p>
@@ -337,6 +370,7 @@ function SpecialistDashboard({ user, token, onLogout }) {
                               onClick={() => {
                                 setSelectedChildId(child.id)
                                 setNewEntry(true)
+                                setTaskPage('New Entry')
                                 setView('tasks')
                               }}
                             >
