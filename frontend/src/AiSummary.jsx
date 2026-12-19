@@ -4,6 +4,7 @@ import sparkIcon from './assets/ai-summary-spark.svg'
 import AiSummarySources from './AiSummarySources.jsx'
 import AiReviewGuidance from './AiReviewGuidance.jsx'
 import AiSuggestionCards from './AiSuggestionCards.jsx'
+import AiTaskReview from './AiTaskReview.jsx'
 import './AiSummary.css'
 
 const failureMessage = 'The AI summary could not be generated. Please try again.'
@@ -19,8 +20,28 @@ function SummaryForm({ child, token, onApplySuggestion, onSaveSuggestion, onDism
   const [error, setError] = useState('')
   const [canRetry, setCanRetry] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [taskReview, setTaskReview] = useState(null)
+  const [taskNotice, setTaskNotice] = useState('')
+  const draftVersion = useRef(0)
+  const openerRef = useRef(null)
+  const hadReview = useRef(false)
   const requestRef = useRef(null)
   const timeoutRef = useRef(null)
+
+  useEffect(() => {
+    if (taskReview) hadReview.current = true
+    else if (hadReview.current) {
+      openerRef.current?.focus()
+      hadReview.current = false
+    }
+  }, [taskReview])
+
+  function openTaskReview(suggestion) {
+    openerRef.current = document.activeElement
+    draftVersion.current += 1
+    setTaskNotice('')
+    setTaskReview({ suggestion, version: draftVersion.current })
+  }
 
   useEffect(() => () => {
     clearTimeout(timeoutRef.current)
@@ -41,6 +62,8 @@ function SummaryForm({ child, token, onApplySuggestion, onSaveSuggestion, onDism
     setError('')
     setCanRetry(false)
     setSaving(false)
+    setTaskReview(null)
+    setTaskNotice('')
   }
 
   async function generate(event) {
@@ -49,6 +72,8 @@ function SummaryForm({ child, token, onApplySuggestion, onSaveSuggestion, onDism
     setResult(null)
     setError('')
     setCanRetry(false)
+    setTaskReview(null)
+    setTaskNotice('')
 
     if (!Number.isSafeInteger(child?.id) || child.id < 1 || !token) {
       setError('Select a child before generating a summary.')
@@ -127,6 +152,7 @@ function SummaryForm({ child, token, onApplySuggestion, onSaveSuggestion, onDism
   }
 
   return (
+    <div className="ai-summary-stack">
     <section className="ai-summary-card" aria-labelledby={headingId}>
       <header className="ai-summary-heading">
         <img src={sparkIcon} alt="" width="24" height="24" />
@@ -198,14 +224,29 @@ function SummaryForm({ child, token, onApplySuggestion, onSaveSuggestion, onDism
               scopeKey={JSON.stringify([child.id, token, result.weekStart, result.weekEnd])}
               childName={child.first_name}
               suggestions={result.summary.suggestions}
-              onApply={onApplySuggestion}
+              onApply={taskReview ? undefined : onApplySuggestion || openTaskReview}
               onSave={onSaveSuggestion}
               onDismiss={onDismissSuggestion}
             />
           )}
         </div>
       )}
+      {taskNotice && <p role="status">{taskNotice}</p>}
     </section>
+    {taskReview && result?.status === 'ok' && result.summary.audience === 'parent' && (
+      <AiTaskReview
+        key={taskReview.version}
+        child={child}
+        token={token}
+        suggestion={taskReview.suggestion}
+        onCancel={() => setTaskReview(null)}
+        onCreated={() => {
+          setTaskReview(null)
+          setTaskNotice('Task assigned successfully. Status: Not Started.')
+        }}
+      />
+    )}
+    </div>
   )
 }
 
