@@ -2,6 +2,7 @@ const express = require('express');
 const { createAuthRouter } = require('./routes/auth');
 const { createChildrenRouter } = require('./routes/children');
 const { createTasksRouter } = require('./routes/tasks');
+const { createStatisticsRouter } = require('./routes/statistics');
 const { createSpecialistsRouter } = require('./routes/specialists');
 const { createEventRouter } = require('./routes/event');
 const { createDocumentsRouter } = require('./routes/documents');
@@ -17,6 +18,7 @@ function createApp(db, options = {}) {
     app.use('/api/children', createDocumentsRouter(db, options));
     app.use('/api/children', createChildrenRouter(db, options));
     app.use('/api/tasks', createTasksRouter(db, options));
+    app.use('/api/statistics', createStatisticsRouter(db, options));
     app.use('/api/specialists', createSpecialistsRouter(db, options));
     app.use('/api/events', createEventRouter(db, options));
     app.use('/api/observations', createObservationsRouter(db, options));
