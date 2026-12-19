@@ -1,0 +1,64 @@
+.ai-suggestions {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  max-width: 272px;
+  min-width: 0;
+  padding: 16px 16px 0;
+  border: 1px solid #e9edea;
+  border-radius: 12px;
+  background: #fff;
+  color: #0b1430;
+  font-family: ui-rounded, 'SF Compact Rounded', system-ui, sans-serif;
+  line-height: 1.28;
+}
+.ai-suggestions > h3 { margin: 0; font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
+.ai-suggestion-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+  min-height: 162px;
+  padding: 14px 14px 2px;
+  border: 1px solid #fff0e7;
+  border-radius: 11px;
+  background: #fff0e7;
+  box-sizing: border-box;
+}
+.ai-suggestions .ai-suggestion-card p { margin: 0; overflow-wrap: anywhere; }
+.ai-suggestions .ai-suggestion-category { color: #c4542a; font-size: 11px; font-weight: 600; }
+.ai-suggestions .ai-suggestion-card h4 { margin: 0; color: #0b1430; font-size: 14px; font-weight: 500; line-height: 1.28; overflow-wrap: anywhere; }
+.ai-suggestions .ai-suggestion-explanation { color: #7a869c; font-size: 12px; white-space: pre-line; }
+.ai-suggestions .ai-suggestion-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 0; }
+.ai-suggestions .ai-suggestion-actions button {
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  min-height: 33px;
+  padding: 7px 12px;
+  border: 1px solid #e9edea;
+  border-radius: 8px;
+  background: #fff;
+  color: #0b1430;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.28;
+  cursor: pointer;
+}
+.ai-suggestions .ai-suggestion-actions button.ai-suggestion-apply { border-color: #298575; background: #298575; color: #fff; }
+.ai-suggestions .ai-suggestion-actions button:nth-child(1) { width: 63px; }
+.ai-suggestions .ai-suggestion-actions button:nth-child(2) { width: 56px; }
+.ai-suggestions .ai-suggestion-actions button:nth-child(3) { width: 70px; }
+.ai-suggestions .ai-suggestion-actions button.ai-suggestion-apply:hover:enabled { background: #298575; color: #fff; }
+.ai-suggestions .ai-suggestion-actions button:hover:enabled { filter: brightness(.97); }
+.ai-suggestions .ai-suggestion-actions button:disabled { opacity: .6; cursor: default; }
+.ai-suggestions .ai-suggestion-actions button:focus-visible { outline: 2px solid #268779; outline-offset: 2px; }
+.ai-suggestions .ai-suggestion-notice { margin: 0; color: #207c6c; font-size: 11px; }
+.ai-suggestions .ai-suggestion-error { color: #a63822; font-size: 11px; }
+.ai-suggestions .ai-suggestions-footnote,
+.ai-suggestions .ai-suggestions-empty { margin: 0; color: #7a869c; font-size: 11px; overflow-wrap: anywhere; }
