@@ -1,3 +1,4 @@
+const { createGeminiProvider } = require('./gemini');
 function countBy(records, type) {
     return records.filter(record => record.type === type);
 }
@@ -45,6 +46,14 @@ function createAiProvider(options = {}) {
     if (name === 'mock') {
         return createMockProvider();
     }
+
+    if (name === 'gemini') {
+    return createGeminiProvider({
+        apiKey: options.geminiApiKey ?? process.env.GEMINI_API_KEY,
+        model: options.geminiModel ?? process.env.GEMINI_MODEL,
+        request: options.geminiRequest
+    });
+}
 
     return {
         name,

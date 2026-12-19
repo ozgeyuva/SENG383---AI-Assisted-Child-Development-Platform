@@ -286,6 +286,82 @@ describe('AI summary API', () => {
     expect(response.body.field).toBe(field);
     expect(calls).toHaveLength(0);
   });
+
+    function gemini(payload) {
+    return {
+      aiProvider: null,
+      aiProviderName: 'gemini',
+      geminiApiKey: 'fake-key',
+      geminiModel: 'gemini-test',
+      geminiRequest: jest.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          candidates: [{
+            finishReason: 'STOP',
+            content: {
+              parts: [{ text: JSON.stringify(payload) }]
+            }
+          }]
+        })
+      }))
+    };
+  }
+
+  test('generates a weekly summary using Gemini', async () => {
+    const options = gemini({
+      facts: ['tasks'],
+      suggestions: []
+    });
+
+    const response = await summarize(parent, undefined, options);
+
+    expect(response.status).toBe(200);
+    expect(response.body.summary.provider).toBe('gemini');
+    expect(response.body.summary.text).toBe(
+      'The child completed 1 of 2 tasks this week.'
+    );
+    expect(options.geminiRequest).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not send personal record details to Gemini', async () => {
+    const options = gemini({
+      facts: ['tasks'],
+      suggestions: []
+    });
+
+    await summarize(parent, undefined, options);
+
+    const [url, init] = options.geminiRequest.mock.calls[0];
+
+    expect(url).toContain('generativelanguage.googleapis.com');
+    expect(init.headers['x-goog-api-key']).toBe('fake-key');
+    expect(init.body).not.toMatch(
+      /Reading log|Swimming|Focus in class|term-report|Stayed on task|child_id/
+    );
+  });
+
+  test('rejects invented facts from Gemini', async () => {
+    const options = gemini({
+      facts: ['invented'],
+      suggestions: []
+    });
+
+    const response = await summarize(parent, undefined, options);
+
+    expect(response.status).toBe(502);
+    expect(response.text).not.toContain('invented');
+  });
+
+  test('handles missing Gemini credentials safely', async () => {
+    const options = gemini({ facts: ['tasks'] });
+
+    options.geminiApiKey = '';
+
+    const response = await summarize(parent, undefined, options);
+
+    expect(response.status).toBe(502);
+    expect(options.geminiRequest).not.toHaveBeenCalled();
+  });
 });
 
 describe('AI safety helpers', () => {

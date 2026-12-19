@@ -83,16 +83,50 @@ function createAiRouter(db, options = {}) {
                 });
             }
 
-            const prompt = buildPrompt(role, { ...week, records });
+                        const prompt = buildPrompt(role, { ...week, records });
+            const controller = new AbortController();
             let output;
 
             try {
-                output = await withTimeout(provider.generate({ role, prompt, records }), timeout);
+                output = await withTimeout(provider.generate({
+                    role,
+                    prompt,
+                    records,
+                    signal: controller.signal
+                }), timeout);
             } catch {
-                return res.status(502).json({ ...base, status: 'failed', error: failureMessage });
+                return res.status(502).json({
+                    ...base,
+                    status: 'failed',
+                    error: failureMessage
+                });
+            } finally {
+                controller.abort();
             }
 
-            const checked = applyOutputRules(output);
+            if (!canAccessChild(childId, req.auth)) {
+                return res.status(403).json({
+                    error: 'Child profile is not accessible.'
+                });
+            }
+
+            const current = collectAccessibleRecords(db, {
+                childId, userId, ...week
+            });
+
+            if (JSON.stringify(current) !== JSON.stringify(records)) {
+                return res.status(409).json({
+                    error: 'Records changed. Generate a new summary.'
+                });
+            }
+
+            const text = typeof output === 'string'
+                ? output
+                : output?.text;
+
+            const checked = applyOutputRules(
+                typeof text === 'string' ? text : ''
+            );
 
             if (!checked.text) {
                 return res.status(502).json({ ...base, status: 'failed', error: failureMessage });
