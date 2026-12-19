@@ -13,8 +13,19 @@ function parseStatisticsWeek(value) {
   return { weekStart: value, weekEnd: date.toISOString().slice(0, 10) };
 }
 
-function weeklyCompletionRate({ totalTasks, completedTasks }) {
-  return totalTasks === 0 ? null : Math.round(completedTasks / totalTasks * 100);
+function taskPercentage(count, total) {
+  return total === 0 ? null : Math.round(count / total * 100);
 }
 
-module.exports = { parseStatisticsWeek, weeklyCompletionRate };
+function weeklyCompletionRate({ totalTasks, completedTasks }) {
+  return taskPercentage(completedTasks, totalTasks);
+}
+
+function weeklyStatusDistribution(counts, totalTasks) {
+  return ['Not Started', 'In Progress', 'Completed'].map(status => {
+    const count = counts.find(item => item.status === status)?.count ?? 0;
+    return { status, count, percentage: taskPercentage(count, totalTasks) };
+  });
+}
+
+module.exports = { parseStatisticsWeek, weeklyCompletionRate, weeklyStatusDistribution };

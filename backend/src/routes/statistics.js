@@ -1,8 +1,8 @@
 const express = require('express');
 const { createRequireAuth } = require('../middleware/auth');
 const { createRequireRole } = require('../middleware/access');
-const { parseStatisticsWeek, weeklyCompletionRate } = require('../statistics');
-const { getWeeklyTaskCounts, getWeeklyCategoryCounts } = require('../db/statistics');
+const { parseStatisticsWeek, weeklyCompletionRate, weeklyStatusDistribution } = require('../statistics');
+const { getWeeklyTaskCounts, getWeeklyCategoryCounts, getWeeklyStatusCounts } = require('../db/statistics');
 
 function createStatisticsRouter(db, options = {}) {
   const router = express.Router();
@@ -16,7 +16,8 @@ function createStatisticsRouter(db, options = {}) {
     const counts = getWeeklyTaskCounts(db, childId, week.weekStart, week.weekEnd);
     const categories = getWeeklyCategoryCounts(db, childId, week.weekStart, week.weekEnd)
       .map(counts => ({ ...counts, completionRate: weeklyCompletionRate(counts) }));
-    return { childId, ...week, ...counts, completionRate: weeklyCompletionRate(counts), categories };
+    const statuses = weeklyStatusDistribution(getWeeklyStatusCounts(db, childId, week.weekStart, week.weekEnd), counts.totalTasks);
+    return { childId, ...week, ...counts, completionRate: weeklyCompletionRate(counts), categories, statuses };
   });
 
   router.get('/weekly', (req, res, next) => {

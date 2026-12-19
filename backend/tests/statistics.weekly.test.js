@@ -47,7 +47,7 @@ describe('KAN-176 weekly completion rate API', () => {
     const initial = await get();
     expect(initial.body.statistics).toMatchObject({ totalTasks: 1, completedTasks: 0, completionRate: 0 });
     expect((await request(f.app).patch('/api/tasks/' + id + '/start').set('Authorization', auth)).status).toBe(200);
-    expect((await get()).body).toEqual(initial.body);
+    expect((await get()).body.statistics).toMatchObject({ totalTasks: 1, completedTasks: 0, completionRate: 0 });
     const complete = await request(f.app).patch('/api/tasks/' + id + '/complete').set('Authorization', auth);
     expect(complete.status).toBe(200);
     expect((await get()).body.statistics).toMatchObject({ totalTasks: 1, completedTasks: 1, completionRate: 100 });
