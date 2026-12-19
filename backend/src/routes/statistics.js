@@ -1,7 +1,8 @@
 const express = require('express');
 const { createRequireAuth } = require('../middleware/auth');
 const { createRequireRole } = require('../middleware/access');
-const { parseStatisticsWeek } = require('../statistics');
+const { parseStatisticsWeek, weeklyCompletionRate } = require('../statistics');
+const { getWeeklyTaskCounts } = require('../db/statistics');
 
 function createStatisticsRouter(db, options = {}) {
   const router = express.Router();
@@ -12,7 +13,8 @@ function createStatisticsRouter(db, options = {}) {
       ? 'SELECT 1 FROM children WHERE id = ? AND parent_id = ?'
       : 'SELECT 1 FROM child_specialist_links WHERE child_id = ? AND specialist_id = ?';
     if (!db.prepare(accessQuery).get(childId, auth.userId)) return null;
-    return { childId, ...week };
+    const counts = getWeeklyTaskCounts(db, childId, week.weekStart, week.weekEnd);
+    return { childId, ...week, ...counts, completionRate: weeklyCompletionRate(counts) };
   });
 
   router.get('/weekly', (req, res, next) => {
