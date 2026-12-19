@@ -1,0 +1,71 @@
+.ai-summary-stack { display: grid; gap: 18px; min-width: 0; }
+.specialist-summary-view > .ai-summary-stack { max-width: 440px; }
+.ai-summary-layout > .ai-summary-stack { max-width: 440px; }
+.ai-task-review {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 18px 16px;
+  border: 1px solid #e9edea;
+  border-radius: 12px;
+  background: #fff;
+  color: #0b1430;
+  font-family: ui-rounded, 'SF Compact Rounded', system-ui, sans-serif;
+  line-height: 1.28;
+}
+.ai-task-review > h3 { margin: 0 0 18px; font-size: 18px; font-weight: 600; }
+.ai-task-review > h3:focus { outline: 2px solid #268779; outline-offset: 3px; }
+.ai-task-review > p { margin: 0 0 18px; color: #7a869c; font-size: 12.5px; }
+.ai-task-review .task-form { display: grid; gap: 18px; margin: 0; padding: 0; min-width: 0; }
+.ai-task-review .task-form fieldset { display: grid; gap: 18px; min-width: 0; padding: 0; margin: 0; border: 0; }
+.ai-task-review .task-form label { display: grid; gap: 6px; min-width: 0; color: #0b1430; font-size: 14px; font-weight: 400; }
+.ai-task-review .task-form :is(input, select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #e9edea;
+  border-radius: 9px;
+  background-color: #fff;
+  color: #536078;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.28;
+}
+.ai-task-review .task-form textarea { height: 68px; min-height: 68px; resize: vertical; }
+.ai-task-review .task-form select {
+  appearance: none;
+  padding-left: 42px;
+  padding-right: 34px;
+  background-image: url('./assets/ai-task-category.svg'), url('./assets/ai-task-chevron.svg');
+  background-repeat: no-repeat, no-repeat;
+  background-position: 12px center, right 12px center;
+  background-size: 20px 20px, 16px 16px;
+}
+.ai-task-review .task-form input[type='date'] {
+  position: relative;
+  padding-left: 42px;
+  background-image: url('./assets/ai-task-date.svg');
+  background-repeat: no-repeat;
+  background-position: 12px center;
+  background-size: 20px 20px;
+}
+.ai-task-review .task-form input[type='date']::-webkit-calendar-picker-indicator { position: absolute; left: 12px; width: 20px; height: 20px; opacity: 0; cursor: pointer; }
+.ai-task-review .task-form button {
+  min-height: 47px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #e9edea;
+  border-radius: 8px;
+  background: #fff;
+  color: #0b1430;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ai-task-review .task-form button.primary-button { border-color: #298575; background: #298575; color: #fff; }
+.ai-task-review .task-form button:disabled { opacity: .6; cursor: default; }
+.ai-task-review .task-form :is(input, textarea, select, button):focus-visible { outline: 2px solid #268779; outline-offset: 2px; }
+.ai-task-review .task-form .srs-initial-status { color: #7a869c; font-size: 11px; }
+.ai-task-review .task-form .form-error { margin: 0; color: #a63822; font-size: 12px; }

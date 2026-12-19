@@ -2,8 +2,16 @@ import { useEffect, useId, useRef, useState } from 'react'
 
 const emptyForm = { title: '', description: '', category: '', due_date: '' }
 
-function TaskForm({ childId, token, onCreated, children, entryPage = false }) {
-  const [form, setForm] = useState({ ...emptyForm })
+function initialForm(values) {
+  const result = { ...emptyForm }
+  for (const field of Object.keys(emptyForm)) {
+    if (typeof values?.[field] === 'string') result[field] = values[field]
+  }
+  return result
+}
+
+function TaskForm({ childId, token, onCreated, children, entryPage = false, initialValues, submitLabel = 'Assign Task', onCancel }) {
+  const [form, setForm] = useState(() => initialForm(initialValues))
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [categoryError, setCategoryError] = useState('')
@@ -29,7 +37,12 @@ function TaskForm({ childId, token, onCreated, children, entryPage = false }) {
             data.categories.some(category => typeof category !== 'string' || !category.trim())) {
           throw new Error('No task categories are available. Please try again.')
         }
-        if (!controller.signal.aborted) setCategories(data.categories)
+        if (!controller.signal.aborted) {
+          setCategories(data.categories)
+          setForm(previous => data.categories.includes(previous.category) || !previous.category
+            ? previous
+            : { ...previous, category: '' })
+        }
       } catch (error) {
         if (!controller.signal.aborted) setCategoryError(error.message || 'Could not load categories.')
       } finally {
@@ -64,6 +77,7 @@ function TaskForm({ childId, token, onCreated, children, entryPage = false }) {
         errors[field] = `${label} is required.`
       }
     }
+    if (form.title.trim().length > 120) errors.title = 'Title must be at most 120 characters.'
     const date = new Date(`${form.due_date}T00:00:00.000Z`)
     if (form.due_date && (!/^\d{4}-\d{2}-\d{2}$/.test(form.due_date) ||
         Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== form.due_date)) {
@@ -179,8 +193,9 @@ function TaskForm({ childId, token, onCreated, children, entryPage = false }) {
       {success && <p className="form-success" role="status">{success}</p>}
       <button type="submit" className="primary-button"
         disabled={saving || loading || !!categoryError}>
-        {saving ? 'Assigning...' : 'Assign Task'}
+        {saving ? 'Assigning...' : submitLabel}
       </button>
+      {onCancel && <button type="button" className="secondary-button" disabled={saving} onClick={onCancel}>Cancel</button>}
     </form>
   )
 }
