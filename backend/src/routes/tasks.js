@@ -2,7 +2,7 @@ const express = require('express');
 const { createRequireAuth } = require('../middleware/auth');
 const { createRequireRole } = require('../middleware/access');
 const { findChildIdForUser } = require('../db/childAccounts');
-const { completeTaskForChild } = require('../db/tasks');
+const { completeTaskForChild, startTaskForChild } = require('../db/tasks');
 
 function createTasksRouter(db, options = {}) {
   const router = express.Router();
@@ -33,6 +33,31 @@ function createTasksRouter(db, options = {}) {
   const completeOwnTask = db.transaction((userId, taskId) => {
     const childId = findChildIdForUser(db, userId);
     return childId ? completeTaskForChild(db, taskId, childId) : null;
+  });
+
+  const startOwnTask = db.transaction((userId, taskId) => {
+    const childId = findChildIdForUser(db, userId);
+    if (!childId) return { task: null };
+    const current = db.prepare('SELECT status FROM tasks WHERE id = ? AND child_id = ?')
+      .get(taskId, childId);
+    if (!current) return { task: null };
+    if (current.status === 'Completed') return { conflict: true };
+    return { task: startTaskForChild(db, taskId, childId) };
+  });
+
+  router.patch('/:taskId/start', requireChildRole, (req, res, next) => {
+    try {
+      const { taskId } = req.params;
+      if (!/^[1-9]\d*$/.test(taskId) || !Number.isSafeInteger(Number(taskId))) {
+        return res.status(400).json({ error: 'Invalid task ID', field: 'taskId' });
+      }
+      const result = startOwnTask.immediate(req.auth.userId, Number(taskId));
+      if (result.conflict) {
+        return res.status(409).json({ error: 'Completed tasks cannot be started again.' });
+      }
+      if (!result.task) return res.status(403).json({ error: 'Task is not accessible' });
+      return res.json({ task: result.task });
+    } catch (error) { return next(error); }
   });
 
   router.patch('/:taskId/complete', requireChildRole, (req, res, next) => {
