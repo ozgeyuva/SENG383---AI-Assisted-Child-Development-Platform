@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e:tasks": "playwright test task-acceptance.e2e.js child-tasks.e2e.js task-refresh.e2e.js child-code-login.e2e.js"
+    "test:e2e:tasks": "playwright test task-acceptance.e2e.js child-tasks.e2e.js task-refresh.e2e.js child-code-login.e2e.js",
+    "test:e2e:statistics": "playwright test statistics.e2e.js statistics-acceptance.e2e.js"
   },
   "dependencies": {
     "react": "^19.3.1",

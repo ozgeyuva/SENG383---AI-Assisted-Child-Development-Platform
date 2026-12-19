@@ -79,6 +79,15 @@ Checks: `npm test`, `npm run lint`, `npm run build`. Browser acceptance:
 server; no production records are needed. Merge KAN-123 into develop before
 merging the KAN-122 PR so its API dependency is available.
 
+## Statistics acceptance (KAN-178)
+
+Run `npm run test:e2e:statistics` to verify weekly/category statistics through
+real parent, linked-specialist and code-login child sessions. Tests include
+week boundaries, rounded rates, N/A versus zero percent, child isolation and
+specialist unlink/relink. The standard CI `npx playwright test` command already
+includes both statistics files. See [the acceptance matrix](../docs/statistics-acceptance.md)
+for setup, deterministic fixtures and report locations.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
