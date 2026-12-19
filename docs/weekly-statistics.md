@@ -146,3 +146,14 @@ use N/A. There is no new endpoint or database migration.
 
     npm.cmd test -- tests/StatisticsPage.test.jsx tests/StatisticsEmpty.test.jsx
     npx.cmd playwright test statistics.e2e.js --workers=1
+
+## Category completion contract (KAN-180)
+
+The KAN-182 shared-category query already supplies the FR-M7-03 backend
+contract: completedTasks, totalTasks and rounded completionRate per shared
+development area. KAN-180 verifies this existing implementation rather than
+adding a duplicate query or endpoint. Tests cover per-category rounding,
+category/weekly count consistency, multiple assigners and invalid/revoked
+access; KAN-182 tests also cover dynamic labels, empty categories and boundaries.
+
+    npm.cmd test -- --runTestsByPath tests/statistics.categories.test.js tests/statistics.empty.test.js
