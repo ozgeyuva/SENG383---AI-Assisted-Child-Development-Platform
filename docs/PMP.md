@@ -28,14 +28,14 @@
 
 | Epic | Owner | Number of tasks | Planned sprint(s) |
 |---|---|---|---|
-| M1 - Registration, Login and Roles | | | Sprint 1 (Basic MVP), Sprint 2 (Completion) |
-| M2 - Access Permissions | | | SPRINT 2 |
-| M3 - Weekly Schedule | | | SPRINT 2 |
-| M4 - Tasks | | | Sprint 1 (Basic MVP), Sprint 2 (Completion) |
-| M5 - Specialist Entries | | | SPRINT 3 |
-| M6 - Documents | | | SPRINT 3 |
-| M7 - Weekly Statistics | | | SPRINT 3 |
-| M8 - Role-Based AI Summary | | | SPRINT 3-4 |
+| M1 - Registration, Login and Roles | Halil İbrahim Koçak<br>Özge Yuva | 31 total<br>9 FR tasks<br>22 subtasks | Sprint 1 (Basic MVP), Sprint 2 (Completion) |
+| M2 - Access Permissions | Özge Yuva | 17 total<br>5 FR tasks<br>12 subtasks | SPRINT 2 |
+| M3 - Weekly Schedule | Hanzade Coşan | 18 total<br>6 FR tasks<br>12 subtasks | SPRINT 2 |
+| M4 - Tasks | Hanzade Coşan | 24 total<br>7 FR tasks<br>17 subtasks | Sprint 1 (Basic MVP), Sprint 2 (Completion) |
+| M5 - Specialist Entries | Halil İbrahim Koçak | 21 total<br>6 FR tasks<br>15 subtasks | SPRINT 3 |
+| M6 - Documents | Özge Yuva | 36 total<br>11 FR tasks<br>25 subtasks | SPRINT 3 |
+| M7 - Weekly Statistics | Hanzade Coşan | 29 total<br>9 FR tasks<br>20 subtasks | SPRINT 3 |
+| M8 - Role-Based AI Summary | Halil İbrahim Koçak | 32 total<br>10 FR tasks<br>22 subtasks | SPRINT 3-4 |
 
 ### Sprint Plan
 
