@@ -12,7 +12,11 @@ const week = currentStatisticsWeek()
 const ok = statistics => ({ ok: true, json: async () => ({ statistics }) })
 const summary = (childId = child.id, weekStart = week, fields = {}) => {
   const statistics = { childId, ...statisticsWeek(weekStart), totalTasks: 3, completedTasks: 2, completionRate: 67, ...fields }
-  return { ...statistics, categories: fields.categories ?? ['Academic', 'Extracurricular', 'Health'].map((category, index) => ({ category,
+  return { ...statistics, statuses: fields.statuses ?? [
+    { status: 'Not Started', count: statistics.totalTasks - statistics.completedTasks, percentage: statistics.totalTasks ? Math.round((statistics.totalTasks - statistics.completedTasks) / statistics.totalTasks * 100) : null },
+    { status: 'In Progress', count: 0, percentage: statistics.totalTasks ? 0 : null },
+    { status: 'Completed', count: statistics.completedTasks, percentage: statistics.completionRate },
+  ], categories: fields.categories ?? ['Academic', 'Extracurricular', 'Health'].map((category, index) => ({ category,
     totalTasks: index === 0 ? statistics.totalTasks : 0, completedTasks: index === 0 ? statistics.completedTasks : 0,
     completionRate: index === 0 ? statistics.completionRate : null,
   })) }

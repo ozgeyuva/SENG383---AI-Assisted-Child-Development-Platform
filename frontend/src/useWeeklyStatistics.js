@@ -16,6 +16,18 @@ function validCategories(statistics) {
     categories.reduce((total, item) => total + item.completedTasks, 0) === statistics.completedTasks
 }
 
+function validStatuses(statistics) {
+  const statuses = statistics?.statuses
+  const names = ['Not Started', 'In Progress', 'Completed']
+  return Array.isArray(statuses) && statuses.length === 3 && statuses.every(item => names.includes(item?.status) &&
+    Number.isSafeInteger(item.count) && item.count >= 0 &&
+    (statistics.totalTasks === 0 ? item.percentage === null : Number.isInteger(item.percentage) && item.percentage >= 0 && item.percentage <= 100)) &&
+    new Set(statuses.map(item => item.status)).size === 3 &&
+    statuses.reduce((sum, item) => sum + item.count, 0) === statistics.totalTasks &&
+    statuses.find(item => item.status === 'Completed').count === statistics.completedTasks &&
+    statuses.find(item => item.status === 'Completed').percentage === statistics.completionRate
+}
+
 export default function useWeeklyStatistics(childId, weekStart, token) {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState(null)
@@ -33,7 +45,7 @@ export default function useWeeklyStatistics(childId, weekStart, token) {
         const data = await response.json()
         const statistics = data.statistics
         if (!response.ok || statistics?.childId !== childId || statistics?.weekStart !== weekStart ||
-          statistics?.weekEnd !== statisticsWeek(weekStart)?.weekEnd || !validMetrics(statistics) || !validCategories(statistics)) throw new Error('Invalid statistics response')
+          statistics?.weekEnd !== statisticsWeek(weekStart)?.weekEnd || !validMetrics(statistics) || !validCategories(statistics) || !validStatuses(statistics)) throw new Error('Invalid statistics response')
         if (active && !controller.signal.aborted) setResult({ key, statistics, error: '' })
       } catch {
         if (active) setResult({ key, statistics: null, error: 'Could not load statistics. Please try again.' })

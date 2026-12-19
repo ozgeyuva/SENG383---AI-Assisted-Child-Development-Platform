@@ -38,9 +38,11 @@ for (const role of ['parent', 'specialist']) {
         child_id: children[0].id, title: 'Statistics task ' + index, description: 'Synthetic acceptance task.', category: 'Academic', due_date: weekStart,
       } })
       expect(assigned.status()).toBe(201)
+      const { task } = await assigned.json()
       if (index < 2) {
-        const { task } = await assigned.json()
         expect((await request.patch('/api/tasks/' + task.id + '/complete', { headers: headers(childSession) })).status()).toBe(200)
+      } else {
+        expect((await request.patch('/api/tasks/' + task.id + '/start', { headers: headers(childSession) })).status()).toBe(200)
       }
     }
     const unfinished = await request.post('/api/tasks', { headers: headers(parent), data: {
@@ -62,17 +64,25 @@ for (const role of ['parent', 'specialist']) {
     await expect(page.getByLabel('Select statistics week')).toHaveValue(weekStart)
     const categories = page.getByRole('region', { name: 'Completion Rate by Subject', exact: true })
     await expect(categories.getByRole('listitem', { name: 'Academic' }).getByText('67%', { exact: true })).toBeVisible()
+    await expect(categories.getByRole('listitem', { name: 'Academic' }).getByText('2 / 3', { exact: true })).toBeVisible()
     await expect(categories.getByRole('listitem', { name: 'Health' }).getByText('N/A', { exact: true })).toBeVisible()
+    const overview = page.getByRole('region', { name: 'Tasks Overview', exact: true })
+    await expect(overview.getByRole('listitem', { name: 'Completed', exact: true }).getByText('2', { exact: true })).toBeVisible()
+    await expect(overview.getByRole('listitem', { name: 'In Progress', exact: true }).getByText('33%', { exact: true })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'In Progress', exact: true }).getByText('1', { exact: true })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Not Started', exact: true }).getByText('0', { exact: true })).toBeVisible()
     await page.mouse.move(0, 0)
     await page.getByRole('heading', { name: 'Theo’s Progress', exact: true }).click()
     await page.screenshot({ path: testInfo.outputPath('statistics-desktop.png'), fullPage: true })
     await page.getByRole('button', { name: 'Next statistics week' }).click()
     await expect(card.getByText('N/A', { exact: true })).toBeVisible()
     await expect(categories.getByText('N/A', { exact: true })).toHaveCount(3)
+    await expect(overview.getByText('N/A', { exact: true })).toHaveCount(3)
     await expect(categories.getByRole('progressbar')).toHaveCount(0)
     await page.getByRole('button', { name: 'Next statistics week' }).click()
     await expect(card.getByText('0%', { exact: true })).toBeVisible()
     await expect(categories.getByRole('listitem', { name: 'Health' }).getByText('0%', { exact: true })).toBeVisible()
+    await expect(overview.getByRole('listitem', { name: 'Not Started', exact: true }).getByText('100%', { exact: true })).toBeVisible()
     await expect(categories.getByRole('listitem', { name: 'Academic' }).getByText('N/A', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Previous statistics week' }).click()
     await expect(card.getByText('N/A', { exact: true })).toBeVisible()
