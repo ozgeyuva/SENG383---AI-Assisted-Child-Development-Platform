@@ -6,6 +6,7 @@ import AssignedTasks from './AssignedTasks'
 import TaskIcon from './TaskIcon'
 import Observations from './Observations'
 import DocumentsPage from './DocumentsPage'
+import AiSummary from './AiSummary'
 import './Profiles.css'
 import './Tasks.css'
 import './SpecialistLayout.css'
@@ -26,6 +27,9 @@ function SpecialistDashboard({ user, token, onLogout }) {
   const [notesChildId, setNotesChildId] = useState(null)
   const [documentsChildId, setDocumentsChildId] = useState(null)
   const [calendarChildId, setCalendarChildId] = useState(null)
+  const [summaryChildId, setSummaryChildId] = useState(null)
+  const summaryPickerId = useId()
+  const summaryChild = children.find(child => child.id === summaryChildId) || null
   const calendarPickerId = useId()
   const calendarChild = children.find(child => child.id === calendarChildId)
     || children[0]
@@ -102,8 +106,8 @@ function SpecialistDashboard({ user, token, onLogout }) {
         <nav aria-label="Specialist navigation">
           <a
             href="#linked-children"
-            className={view === 'children' || view === 'documents' ? 'active' : ''}
-            aria-current={view === 'children' || view === 'documents' ? 'page' : undefined}
+            className={['children', 'documents', 'summary'].includes(view) ? 'active' : ''}
+            aria-current={['children', 'documents', 'summary'].includes(view) ? 'page' : undefined}
             onClick={event => {
               event.preventDefault()
               setView('children')
@@ -183,6 +187,37 @@ function SpecialistDashboard({ user, token, onLogout }) {
               onPageChange={setTaskPage}
             />
           </div>
+        ) : view === 'summary' ? (
+          <section className="specialist-summary-view" aria-labelledby="specialist-summary-title">
+            <header>
+              <strong>SPECIALIST</strong>
+              <h1 id="specialist-summary-title">Weekly AI Summary</h1>
+              <p>Summarize the records you can access for a linked child.</p>
+            </header>
+            <div className="specialist-summary-picker">
+              <label htmlFor={summaryPickerId}>Child for AI summary</label>
+              <select
+                id={summaryPickerId}
+                value={summaryChild ? String(summaryChild.id) : ''}
+                onChange={event => setSummaryChildId(Number(event.target.value))}
+              >
+                <option value="" disabled>Select a child</option>
+                {children.map(child => (
+                  <option key={child.id} value={String(child.id)}>
+                    {child.first_name} {child.last_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {summaryChild ? (
+              <AiSummary child={summaryChild} token={token} />
+            ) : (
+              <p role="alert">This child is no longer available.</p>
+            )}
+            <button type="button" className="secondary-button" onClick={() => setView('children')}>
+              Back to My Children
+            </button>
+          </section>
         ) : view === 'calendar' ? (
           <section className="specialist-calendar" aria-labelledby="specialist-calendar-title">
             <header className="specialist-calendar-heading">
@@ -352,6 +387,18 @@ function SpecialistDashboard({ user, token, onLogout }) {
 
                           <div className="support-actions">
                             {hasAreas && <small>{child.specialist_type}</small>}
+
+                            <button
+                              type="button"
+                              className="secondary-button"
+                              aria-label={`AI summary for ${child.first_name} ${child.last_name}`}
+                              onClick={() => {
+                                setSummaryChildId(child.id)
+                                setView('summary')
+                              }}
+                            >
+                              AI Summary
+                            </button>
 
                             <details>
                               <summary>
