@@ -41,6 +41,8 @@
 .statistics-category-icon[data-category="Extracurricular"] { color:#c65027; background:#fff0e7; }
 .statistics-category-content { flex:1; min-width:0; }
 .statistics-category-content strong { display:block; font-size:13px; margin-bottom:5px; overflow-wrap:anywhere; }
+.statistics-category-heading { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+.statistics-category-count { flex-shrink:0; font-size:12px; font-weight:700; color:#4c5e7c; }
 .statistics-category-track { display:block; height:10px; background:#d6d9dd; border-radius:8px; overflow:hidden; }
 .statistics-category-track > span { display:block; height:100%; background:#268779; border-radius:8px; }
 .statistics-category-track > span[data-category="Social-Emotional"] { background:#8554d7; }

@@ -157,3 +157,11 @@ category/weekly count consistency, multiple assigners and invalid/revoked
 access; KAN-182 tests also cover dynamic labels, empty categories and boundaries.
 
     npm.cmd test -- --runTestsByPath tests/statistics.categories.test.js tests/statistics.empty.test.js
+
+KAN-179 adds each category's completed/total label above its progress track,
+aligned with the subject name as in SRS Figure 14. An empty category shows
+0 / 0 and N/A; a non-empty zero-completion category shows 0 / total and 0%.
+Loading/errors do not fabricate counts. The supplied server percentage remains
+authoritative and the existing shared labels, colors and mobile layout remain.
+
+    npm.cmd test -- tests/CategoryCompletion.test.jsx tests/StatisticsEmpty.test.jsx
