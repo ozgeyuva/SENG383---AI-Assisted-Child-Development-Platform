@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { test, expect } from '@playwright/test'
 
-test('a child logs in with a code and completes an own task from the My Tasks screen', async ({ page, request }) => {
+test('a child logs in with a code, starts and completes an own task from the My Tasks screen', async ({ page, request }) => {
   const login = await request.post('/api/auth/login', {
     data: { email: 'parent@example.test', password: 'Demo1234!' },
   })
@@ -30,6 +30,23 @@ test('a child logs in with a code and completes an own task from the My Tasks sc
   await page.getByRole('button', { name: 'My Tasks', exact: true }).click()
   const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
   await expect(card).toContainText('Read a short story aloud.')
+  await card.getByRole('button', { name: 'Start task — ' + title, exact: true }).click()
+  await expect(card.getByText('In Progress', { exact: true })).toBeVisible()
+  await expect(card.getByRole('button', { name: /Start task/ })).toHaveCount(0)
+  const progressing = await request.get('/api/tasks?childId=' + childId, { headers })
+  expect((await progressing.json()).tasks.find(item => item.id === task.id)).toMatchObject({
+    status: 'In Progress', completed_at: null,
+  })
+  await page.reload()
+  // Sessions are intentionally kept in React memory; reload requires a new code.
+  const regenerated = await request.post('/api/children/' + childId + '/login-code', { headers })
+  expect(regenerated.status()).toBe(201)
+  await page.getByRole('button', { name: 'Child log in', exact: true }).click()
+  await page.getByLabel('Login code', { exact: true }).fill((await regenerated.json()).code)
+  await page.getByRole('button', { name: 'Log in with code' }).click()
+  await page.getByRole('button', { name: 'My Tasks', exact: true }).click()
+  await expect(card.getByText('In Progress', { exact: true })).toBeVisible()
+  await expect(card.getByRole('button', { name: /Start task/ })).toHaveCount(0)
   await card.getByRole('button', { name: 'I did it! — ' + title, exact: true }).click()
   await expect(card.getByText('Completed', { exact: true })).toBeVisible()
   await expect(card.getByRole('button', { name: /I did it!/ })).toHaveCount(0)
