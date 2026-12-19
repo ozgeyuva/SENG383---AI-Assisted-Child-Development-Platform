@@ -2,6 +2,7 @@ import { useState } from 'react'
 import TaskIcon from './TaskIcon'
 import useWeeklyStatistics from './useWeeklyStatistics'
 import WeeklyCompletionCard from './WeeklyCompletionCard'
+import CategoryCompletion from './CategoryCompletion'
 import { currentStatisticsWeek, moveStatisticsWeek, statisticsWeek, statisticsWeekLabel } from './statisticsWeek'
 import './Statistics.css'
 
@@ -47,7 +48,7 @@ export default function StatisticsPage({ child, token, childPicker }) {
         <section className="statistics-metric" aria-label="Not Started"><span>Not Started</span><strong>—</strong><small>No data available.</small><span className="statistics-dots unstarted" aria-hidden="true" /></section>
       </div>
       <div className="statistics-panels">
-        <UnavailablePanel title="Completion Rate by Subject" className="statistics-subjects">No category statistics available.</UnavailablePanel>
+        <CategoryCompletion statistics={statistics} />
         <UnavailablePanel title="Weekly Completion Trend" className="statistics-trend">No weekly trend data available.</UnavailablePanel>
         <UnavailablePanel title="Tasks Overview" className="statistics-overview">No status breakdown available.</UnavailablePanel>
         <UnavailablePanel title="Weekly Progress by Day" className="statistics-daily">No daily statistics available.</UnavailablePanel>

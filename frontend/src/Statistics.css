@@ -32,6 +32,20 @@
 .statistics-panel h2 { font:700 19px/1.4 Lato,Arial,sans-serif; margin:0; color:#0d1735; }
 .statistics-unavailable { display:grid; place-items:center; min-height:170px; text-align:center; color:#7687a4; font-size:12px; padding:20px; }
 .statistics-subjects .statistics-unavailable { min-height:210px; }
+.statistics-category-list { list-style:none; padding:0; margin:10px 0 0; }
+.statistics-category-list li { display:flex; align-items:center; gap:16px; min-height:56px; padding:7px 0; border-bottom:1px solid #edf0ee; }
+.statistics-category-list li:last-child { border-bottom:0; }
+.statistics-category-icon { display:grid; place-items:center; width:42px; height:42px; border-radius:12px; flex-shrink:0; color:#268779; background:#efe7ff; }
+.statistics-category-icon[data-category="Health"] { background:#e4f2ec; }
+.statistics-category-icon[data-category="Social-Emotional"] { color:#8554d7; }
+.statistics-category-icon[data-category="Extracurricular"] { color:#c65027; background:#fff0e7; }
+.statistics-category-content { flex:1; min-width:0; }
+.statistics-category-content strong { display:block; font-size:13px; margin-bottom:5px; overflow-wrap:anywhere; }
+.statistics-category-track { display:block; height:10px; background:#d6d9dd; border-radius:8px; overflow:hidden; }
+.statistics-category-track > span { display:block; height:100%; background:#268779; border-radius:8px; }
+.statistics-category-track > span[data-category="Social-Emotional"] { background:#8554d7; }
+.statistics-category-track > span[data-category="Extracurricular"] { background:#c65027; }
+.statistics-category-rate { width:44px; flex-shrink:0; color:#4c5e7c; font-size:12px; text-align:center; }
 .statistics-trend { grid-column:2; grid-row:1; }
 .statistics-trend h2 { font-size:16px; }
 .statistics-trend .statistics-unavailable { min-height:200px; }

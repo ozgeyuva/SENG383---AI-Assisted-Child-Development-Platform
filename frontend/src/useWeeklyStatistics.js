@@ -1,6 +1,21 @@
 import { useEffect, useState } from 'react'
 import { statisticsWeek } from './statisticsWeek'
 
+function validMetrics(value) {
+  return Number.isSafeInteger(value?.totalTasks) && value.totalTasks >= 0 &&
+    Number.isSafeInteger(value?.completedTasks) && value.completedTasks >= 0 && value.completedTasks <= value.totalTasks &&
+    (value.totalTasks === 0 ? value.completionRate === null :
+      Number.isInteger(value.completionRate) && value.completionRate >= 0 && value.completionRate <= 100)
+}
+
+function validCategories(statistics) {
+  const categories = statistics?.categories
+  return Array.isArray(categories) && categories.every(item => typeof item?.category === 'string' && item.category.trim() && validMetrics(item)) &&
+    new Set(categories.map(item => item.category)).size === categories.length &&
+    categories.reduce((total, item) => total + item.totalTasks, 0) === statistics.totalTasks &&
+    categories.reduce((total, item) => total + item.completedTasks, 0) === statistics.completedTasks
+}
+
 export default function useWeeklyStatistics(childId, weekStart, token) {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState(null)
@@ -17,12 +32,8 @@ export default function useWeeklyStatistics(childId, weekStart, token) {
         })
         const data = await response.json()
         const statistics = data.statistics
-        const validMetrics = Number.isSafeInteger(statistics?.totalTasks) && statistics.totalTasks >= 0 &&
-          Number.isSafeInteger(statistics?.completedTasks) && statistics.completedTasks >= 0 && statistics.completedTasks <= statistics.totalTasks &&
-          (statistics.totalTasks === 0 ? statistics.completionRate === null :
-            Number.isInteger(statistics.completionRate) && statistics.completionRate >= 0 && statistics.completionRate <= 100)
         if (!response.ok || statistics?.childId !== childId || statistics?.weekStart !== weekStart ||
-          statistics?.weekEnd !== statisticsWeek(weekStart)?.weekEnd || !validMetrics) throw new Error('Invalid statistics response')
+          statistics?.weekEnd !== statisticsWeek(weekStart)?.weekEnd || !validMetrics(statistics) || !validCategories(statistics)) throw new Error('Invalid statistics response')
         if (active && !controller.signal.aborted) setResult({ key, statistics, error: '' })
       } catch {
         if (active) setResult({ key, statistics: null, error: 'Could not load statistics. Please try again.' })

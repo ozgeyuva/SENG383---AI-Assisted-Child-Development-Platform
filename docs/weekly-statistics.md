@@ -99,8 +99,8 @@ The browser does not independently recalculate or re-round the percentage.
 Zero percent and 100 percent remain valid; a null rate for an empty week is
 shown as N/A. Loading/error states show a neutral dash, never an old value.
 Malformed counts, non-integer/out-of-range rates and responses for another
-child/week are rejected and can be retried. Other statistics panels remain
-unpopulated until their own M7 aggregation work is complete.
+child/week are rejected and can be retried. Status distribution, daily and
+weekly trend panels remain unpopulated until their M7 aggregation work is complete.
 
 The synthetic browser scenarios cover owner-parent and linked-specialist
 navigation, tasks completed through a real child-code session, rounded weekly
@@ -126,3 +126,23 @@ can reuse it rather than introduce another query/list. No new table, index or
 category seed label is introduced. Restart the backend after updating.
 
     npm.cmd test -- --runTestsByPath tests/statistics.empty.test.js tests/statistics.weekly.test.js
+
+## Empty-data display (KAN-181)
+
+The SRS Completion Rate by Subject panel now renders categories from the API,
+including categories without tasks. A null rate displays N/A with a neutral
+track and no numerical progressbar. A real zero-percent rate displays 0% and
+an accessible progressbar with value 0. Existing weekly N/A behavior remains.
+The panel reuses the SRS icons, colors, rows and rounded tracks. Detailed
+completed/total category labels remain KAN-179; the query foundation can be
+reused by KAN-180 instead of duplicating the shared list/aggregation.
+
+Loading, failed and unauthorized responses do not display N/A as if they were
+successful empty datasets. Switching children/weeks clears previous metrics.
+Category entries must have unique labels and valid metrics; category totals
+must match the weekly totals. Invalid/missing data produces retry rather than
+a misleading empty state. Counts are still 0 for an empty dataset; only rates
+use N/A. There is no new endpoint or database migration.
+
+    npm.cmd test -- tests/StatisticsPage.test.jsx tests/StatisticsEmpty.test.jsx
+    npx.cmd playwright test statistics.e2e.js --workers=1
