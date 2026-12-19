@@ -43,6 +43,10 @@ for (const role of ['parent', 'specialist']) {
         expect((await request.patch('/api/tasks/' + task.id + '/complete', { headers: headers(childSession) })).status()).toBe(200)
       }
     }
+    const unfinished = await request.post('/api/tasks', { headers: headers(parent), data: {
+      child_id: children[0].id, title: 'Unfinished health task', description: 'Synthetic zero-percent fixture.', category: 'Health', due_date: '2026-12-28',
+    } })
+    expect(unfinished.status()).toBe(201)
     await page.setViewportSize({ width: 978, height: 1304 })
     await page.goto('/')
     await page.getByLabel('Email', { exact: true }).fill(viewer.email)
@@ -56,10 +60,21 @@ for (const role of ['parent', 'specialist']) {
     await expect(card.getByText('67%', { exact: true })).toBeVisible()
     await expect(card).toContainText('2 / 3 tasks completed')
     await expect(page.getByLabel('Select statistics week')).toHaveValue(weekStart)
+    const categories = page.getByRole('region', { name: 'Completion Rate by Subject', exact: true })
+    await expect(categories.getByRole('listitem', { name: 'Academic' }).getByText('67%', { exact: true })).toBeVisible()
+    await expect(categories.getByRole('listitem', { name: 'Health' }).getByText('N/A', { exact: true })).toBeVisible()
     await page.mouse.move(0, 0)
     await page.getByRole('heading', { name: 'Theo’s Progress', exact: true }).click()
     await page.screenshot({ path: testInfo.outputPath('statistics-desktop.png'), fullPage: true })
     await page.getByRole('button', { name: 'Next statistics week' }).click()
+    await expect(card.getByText('N/A', { exact: true })).toBeVisible()
+    await expect(categories.getByText('N/A', { exact: true })).toHaveCount(3)
+    await expect(categories.getByRole('progressbar')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Next statistics week' }).click()
+    await expect(card.getByText('0%', { exact: true })).toBeVisible()
+    await expect(categories.getByRole('listitem', { name: 'Health' }).getByText('0%', { exact: true })).toBeVisible()
+    await expect(categories.getByRole('listitem', { name: 'Academic' }).getByText('N/A', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Previous statistics week' }).click()
     await expect(card.getByText('N/A', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Previous statistics week' }).click()
     await expect(card.getByText('67%', { exact: true })).toBeVisible()

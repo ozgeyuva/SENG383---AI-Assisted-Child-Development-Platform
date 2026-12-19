@@ -10,7 +10,13 @@ const child = { id: 10, first_name: 'Theo', last_name: 'Smith', grade: '4' }
 const other = { id: 11, first_name: 'Emma', last_name: 'Johnson', grade: '3' }
 const week = currentStatisticsWeek()
 const ok = statistics => ({ ok: true, json: async () => ({ statistics }) })
-const summary = (childId = child.id, weekStart = week, fields = {}) => ({ childId, ...statisticsWeek(weekStart), totalTasks: 3, completedTasks: 2, completionRate: 67, ...fields })
+const summary = (childId = child.id, weekStart = week, fields = {}) => {
+  const statistics = { childId, ...statisticsWeek(weekStart), totalTasks: 3, completedTasks: 2, completionRate: 67, ...fields }
+  return { ...statistics, categories: fields.categories ?? ['Academic', 'Extracurricular', 'Health'].map((category, index) => ({ category,
+    totalTasks: index === 0 ? statistics.totalTasks : 0, completedTasks: index === 0 ? statistics.completedTasks : 0,
+    completionRate: index === 0 ? statistics.completionRate : null,
+  })) }
+}
 const fromUrl = url => { const params = new URL(url, 'http://test').searchParams; return summary(Number(params.get('childId')), params.get('weekStart')) }
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers() })
 
@@ -106,7 +112,7 @@ test('clears the displayed percentage during a new request, including when the n
   vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(ok(summary()))
     .mockImplementationOnce(() => new Promise(resolve => { finish = resolve })))
   render(<StatisticsPage child={child} token="token" />)
-  await screen.findByText('67%')
+  await within(screen.getByRole('region', { name: 'Task Completion' })).findByText('67%')
   await userEvent.click(screen.getByRole('button', { name: 'Next statistics week' }))
   expect(screen.queryByText('67%')).not.toBeInTheDocument()
   finish({ ok: false, json: async () => ({ error: 'Access denied' }) })

@@ -13,6 +13,8 @@ const paths = {
   search: 'M21 21l-5-5M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14',
   bell: 'M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zm5 3h4',
   check: 'M5 12l4 4L19 6',
+  leaf: 'M20 4C9 2 3 8 5 15c2 7 14 3 15-11ZM5 20l10-11',
+  heart: 'M12 21l-9-9C-2 5 7 0 12 7c5-7 14-2 9 5z',
 }
 
 export default function TaskIcon({ name, size = 20 }) {
