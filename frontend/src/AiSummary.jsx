@@ -3,12 +3,13 @@ import { currentMonday, formatSummaryWeek, weekEnding } from './aiSummaryDates'
 import sparkIcon from './assets/ai-summary-spark.svg'
 import AiSummarySources from './AiSummarySources.jsx'
 import AiReviewGuidance from './AiReviewGuidance.jsx'
+import AiSuggestionCards from './AiSuggestionCards.jsx'
 import './AiSummary.css'
 
 const failureMessage = 'The AI summary could not be generated. Please try again.'
 const summaryTimeoutMs = 20_000
 
-function SummaryForm({ child, token }) {
+function SummaryForm({ child, token, onApplySuggestion, onSaveSuggestion, onDismissSuggestion }) {
   const headingId = useId()
   const weekId = useId()
   const helpId = useId()
@@ -192,12 +193,22 @@ function SummaryForm({ child, token }) {
             weekStart={result.weekStart}
             weekEnd={result.weekEnd}
           />
+          {result.summary.audience === 'parent' && Array.isArray(result.summary.suggestions) && (
+            <AiSuggestionCards
+              scopeKey={JSON.stringify([child.id, token, result.weekStart, result.weekEnd])}
+              childName={child.first_name}
+              suggestions={result.summary.suggestions}
+              onApply={onApplySuggestion}
+              onSave={onSaveSuggestion}
+              onDismiss={onDismissSuggestion}
+            />
+          )}
         </div>
       )}
     </section>
   )
 }
 
-export default function AiSummary({ child, token }) {
-  return <SummaryForm key={JSON.stringify([child?.id ?? null, token])} child={child} token={token} />
+export default function AiSummary({ child, token, ...actions }) {
+  return <SummaryForm key={JSON.stringify([child?.id ?? null, token])} child={child} token={token} {...actions} />
 }
