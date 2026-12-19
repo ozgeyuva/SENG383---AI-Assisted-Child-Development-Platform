@@ -14,7 +14,7 @@ describe('KAN-176 weekly completion rate API', () => {
       for (let i = 0; i < total; i++) f.addTask({ status: i < completed ? 'Completed' : 'In Progress' });
       const response = await get();
       expect(response.status).toBe(200);
-      expect(response.body).toEqual({ statistics: {
+      expect(response.body).toMatchObject({ statistics: {
         childId: f.childId, weekStart: '2026-12-14', weekEnd: '2026-12-20',
         totalTasks: total, completedTasks: completed, completionRate: rate,
       } });

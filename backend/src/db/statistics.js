@@ -8,4 +8,15 @@ function getWeeklyTaskCounts(db, childId, weekStart, weekEnd) {
   `).get(childId, weekStart, weekEnd);
 }
 
-module.exports = { getWeeklyTaskCounts };
+// Keep categories with zero due tasks: filtering the joined rows in WHERE would lose them.
+function getWeeklyCategoryCounts(db, childId, weekStart, weekEnd) {
+  return db.prepare(`
+    SELECT c.name AS category, COUNT(t.id) AS totalTasks,
+           COUNT(CASE WHEN t.status = 'Completed' THEN 1 END) AS completedTasks
+    FROM task_categories c LEFT JOIN tasks t
+      ON t.category = c.name AND t.child_id = ? AND t.due_date >= ? AND t.due_date <= ?
+    GROUP BY c.name ORDER BY c.name
+  `).all(childId, weekStart, weekEnd);
+}
+
+module.exports = { getWeeklyTaskCounts, getWeeklyCategoryCounts };

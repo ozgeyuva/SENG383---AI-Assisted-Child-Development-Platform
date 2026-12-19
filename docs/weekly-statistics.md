@@ -15,7 +15,7 @@ parameters return 400 with a field name; missing/invalid/expired sessions and
 missing accounts return 401. Disallowed stored roles return 403.
 
 The response is { statistics: { childId, weekStart, weekEnd, totalTasks,
-completedTasks, completionRate } }. weekEnd is the inclusive Sunday. Responses use no-store.
+completedTasks, completionRate, categories } }. weekEnd is the inclusive Sunday. Responses use no-store.
 Authorization and the protected read run in one SQLite transaction.
 
 M7 describes statistics for an accessible child, across all of that child's
@@ -45,7 +45,7 @@ week with no completed tasks returns 0; an empty week returns null, for the
 future UI to display N/A. This avoids division by zero without pretending an
 empty week is zero percent. Existing task creation/Start/Complete updates are
 reflected in the next request; completion timestamps do not select the week.
-No category/status/daily/trend/monthly fields are introduced in this increment.
+Status/daily/trend/monthly fields remain separate increments.
 
 Example:
 
@@ -109,3 +109,20 @@ desktop/mobile layout without horizontal scrolling. Captured screenshots are
 test artifacts, not application assets.
 
     npx.cmd playwright test statistics.e2e.js --workers=1
+
+## Empty weeks and categories (KAN-182)
+
+The weekly response now additionally contains statistics.categories, an array
+of { category, totalTasks, completedTasks, completionRate }. Categories come
+from the existing task_categories table, including labels with no due tasks.
+A left join keeps such categories in the result. A category/week with no
+tasks has counts 0/0 and rate null; a non-empty category/week with no completed
+tasks has rate 0. No division by zero, NaN or Infinity is serialized. The same
+rate function is used at both levels. The existing protected transaction,
+due-date bounds, all-assigner scope and no-store contract are preserved.
+
+This supplies the category data required for FR-M7-04; later category UI work
+can reuse it rather than introduce another query/list. No new table, index or
+category seed label is introduced. Restart the backend after updating.
+
+    npm.cmd test -- --runTestsByPath tests/statistics.empty.test.js tests/statistics.weekly.test.js
