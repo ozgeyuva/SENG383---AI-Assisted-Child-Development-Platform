@@ -80,6 +80,29 @@
 .ai-summary-card .ai-summary-review,
 .ai-summary-card .ai-summary-disclaimer { font-size: 11px; }
 .ai-summary-card .ai-summary-review { padding-top: 12px; border-top: 1px solid #e9edea; }
+.ai-summary-card .ai-summary-output { display: grid; gap: 12px; }
+.ai-summary-card .ai-summary-covered { display: grid; gap: 4px; }
+.ai-summary-card .ai-summary-covered strong { color: #0b1430; font-size: 12px; }
+.ai-summary-card .ai-summary-sources { min-width: 0; padding-top: 12px; border-top: 1px solid #e9edea; }
+.ai-summary-card .ai-summary-sources h3 { margin: 0 0 10px; color: #0b1430; font-size: 13px; }
+.ai-summary-card .ai-summary-sources ul { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; }
+.ai-summary-card .ai-summary-sources li { display: grid; gap: 4px; min-width: 0; }
+.ai-summary-card .ai-summary-sources a { color: #207c6c; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.ai-summary-card .ai-summary-sources a:focus-visible { outline: 2px solid #268779; outline-offset: 3px; }
+.ai-summary-card .ai-source-record { min-width: 0; margin-top: 14px; padding: 12px; border: 1px solid #e9edea; border-radius: 8px; background: #f6f9f7; }
+.ai-summary-card .ai-source-record:focus { outline: 2px solid #268779; outline-offset: 2px; }
+.ai-summary-card .ai-source-record-top { display: grid; gap: 8px; margin-bottom: 12px; }
+.ai-summary-card .ai-source-record-top h4 { margin: 0; color: #0b1430; font-size: 13px; }
+.ai-summary-card .ai-source-record h5 { margin: 0 0 12px; color: #0b1430; font-size: 13px; overflow-wrap: anywhere; }
+.ai-summary-card .ai-source-record dl { display: grid; gap: 12px; margin: 0 0 12px; }
+.ai-summary-card .ai-source-record dt { color: #0b1430; font-weight: 600; }
+.ai-summary-card .ai-source-record dd { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-summary-card .ai-source-current { font-size: 11px; }
+.ai-summary-card .ai-source-record .document-details { box-sizing: border-box; display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.ai-summary-card .ai-source-record .document-details h2 { font-size: 14px; overflow-wrap: anywhere; }
+.ai-summary-card .ai-source-record .document-details-actions { display: grid; gap: 8px; margin: 12px 0; }
+.ai-summary-card .ai-source-record .document-details-info { margin: 12px 0; }
+.ai-summary-card .ai-source-record .document-access-note { margin-top: 12px; }
 
 .ai-summary-layout {
   display: grid;
