@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import TaskIcon from './TaskIcon'
 import useWeeklyStatistics from './useWeeklyStatistics'
+import WeeklyCompletionCard from './WeeklyCompletionCard'
 import { currentStatisticsWeek, moveStatisticsWeek, statisticsWeek, statisticsWeekLabel } from './statisticsWeek'
 import './Statistics.css'
 
@@ -40,10 +41,10 @@ export default function StatisticsPage({ child, token, childPicker }) {
       {error && <div className="statistics-message" role="alert"><p>{error}</p><button type="button" className="secondary-button" onClick={retry}>Retry statistics</button></div>}
       {!loading && !error && statistics && <p className="sr-only" role="status">Statistics loaded for {child.first_name}, {statisticsWeekLabel(weekStart)}.</p>}
       <div className="statistics-summary" aria-busy={loading}>
-        <section className="statistics-metric" aria-label="Task Completion"><span>Task Completion</span><strong>—</strong><small>Weekly task completion</small><span className="statistics-mini-ring" aria-hidden="true" /></section>
+        <WeeklyCompletionCard statistics={statistics} />
         <section className="statistics-metric" aria-label="Completed Tasks"><span>Completed Tasks</span><strong>{statistics?.completedTasks ?? '—'}</strong><small>Tasks due this week</small><span className="statistics-metric-icon"><TaskIcon name="chart" size={28} /></span></section>
-        <section className="statistics-metric" aria-label="In Progress"><span>In Progress</span><strong>—</strong><small>No status breakdown available.</small><span className="statistics-dots" aria-hidden="true" /></section>
-        <section className="statistics-metric" aria-label="Not Started"><span>Not Started</span><strong>—</strong><small>No status breakdown available.</small><span className="statistics-dots unstarted" aria-hidden="true" /></section>
+        <section className="statistics-metric" aria-label="In Progress"><span>In Progress</span><strong>—</strong><small>No data available.</small><span className="statistics-dots" aria-hidden="true" /></section>
+        <section className="statistics-metric" aria-label="Not Started"><span>Not Started</span><strong>—</strong><small>No data available.</small><span className="statistics-dots unstarted" aria-hidden="true" /></section>
       </div>
       <div className="statistics-panels">
         <UnavailablePanel title="Completion Rate by Subject" className="statistics-subjects">No category statistics available.</UnavailablePanel>

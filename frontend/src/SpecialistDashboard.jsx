@@ -97,7 +97,7 @@ function SpecialistDashboard({ user, token, onLogout }) {
   }
 
   return (
-    <main className="support-view srs-task-shell specialist-shell">
+    <main className={'support-view srs-task-shell specialist-shell' + (view === 'statistics' ? ' statistics-layout' : '')}>
       <aside>
         <img src={logo} alt="Lumi" />
 

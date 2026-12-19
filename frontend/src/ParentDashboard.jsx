@@ -57,7 +57,7 @@ export default function ParentDashboard({
   }
 
   return (
-    <main className="program-shell parent-shell">
+    <main className={'program-shell parent-shell' + (showStatistics ? ' statistics-layout' : '')}>
       <aside className="program-side">
         <img src={logo} alt="Lumi" />
 
