@@ -5,7 +5,7 @@ const { collectAccessibleRecords } = require('../ai/records');
 const { buildPrompt } = require('../ai/prompts');
 const { applyOutputRules, disclaimer } = require('../ai/safety');
 const { createAiProvider } = require('../ai/providers');
-
+const { availableCards } = require('../ai/suggestions');
 const failureMessage = 'The AI summary could not be generated. Please try again.';
 
 function parseMonday(value) {
@@ -83,7 +83,8 @@ function createAiRouter(db, options = {}) {
                 });
             }
 
-                        const prompt = buildPrompt(role, { ...week, records });
+            const prompt = buildPrompt(role, { ...week, records });
+            const suggestions = role === 'parent' ? availableCards(records) : [];
             const controller = new AbortController();
             let output;
 
@@ -92,6 +93,7 @@ function createAiRouter(db, options = {}) {
                     role,
                     prompt,
                     records,
+                    suggestions,
                     signal: controller.signal
                 }), timeout);
             } catch {
@@ -131,7 +133,11 @@ function createAiRouter(db, options = {}) {
             if (!checked.text) {
                 return res.status(502).json({ ...base, status: 'failed', error: failureMessage });
             }
-
+                        const cards = Array.isArray(output?.suggestions)
+                ? suggestions.filter(card =>
+                    output.suggestions.some(item => item?.id === card.id)
+                )
+                : suggestions;
             return res.json({
                 ...base,
                 status: 'ok',
@@ -142,6 +148,9 @@ function createAiRouter(db, options = {}) {
                     text: checked.text,
                     disclaimer,
                     removed_sentences: checked.removed,
+                                        ...(role === 'parent' && {
+                        suggestions: cards
+                    }),
                     sources: records.map(({ type, id, date, title }) => ({ type, id, date, title }))
                 }
             });

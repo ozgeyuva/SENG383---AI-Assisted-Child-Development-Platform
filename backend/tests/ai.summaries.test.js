@@ -362,6 +362,70 @@ describe('AI summary API', () => {
     expect(response.status).toBe(502);
     expect(options.geminiRequest).not.toHaveBeenCalled();
   });
+    test('returns suggestion cards for parents', async () => {
+    const response = await summarize(parent);
+
+    expect(response.status).toBe(200);
+    expect(response.body.summary.suggestions).toHaveLength(5);
+
+    for (const card of response.body.summary.suggestions) {
+      expect(card).toEqual({
+        id: expect.any(String),
+        category: expect.any(String),
+        title: expect.any(String),
+        explanation: expect.any(String)
+      });
+    }
+  });
+
+  test('does not return suggestion cards for specialists', async () => {
+    const response = await summarize(specialist);
+
+    expect(response.status).toBe(200);
+    expect(response.body.summary).not.toHaveProperty('suggestions');
+  });
+
+  test('returns only suggestions relevant to the selected week', async () => {
+    const response = await summarize(parent, {
+      child_id: childId,
+      week_start: '2026-12-21'
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.summary.suggestions).toHaveLength(1);
+    expect(response.body.summary.suggestions[0].id).toBe('task-check-in');
+  });
+
+  test('filters invented Gemini suggestion IDs', async () => {
+    const options = gemini({
+      facts: ['tasks'],
+      suggestions: ['task-check-in', 'invalid-suggestion']
+    });
+
+    const response = await summarize(parent, undefined, options);
+
+    expect(response.status).toBe(200);
+    expect(response.body.summary.suggestions).toHaveLength(1);
+    expect(response.body.summary.suggestions[0].id).toBe('task-check-in');
+  });
+
+  test('limits Gemini suggestions to three cards', async () => {
+    const options = gemini({
+      facts: ['tasks'],
+      suggestions: [
+        'task-check-in',
+        'reflect-on-progress',
+        'activity-calendar',
+        'observation-follow-up',
+        'document-review'
+      ]
+    });
+
+    const response = await summarize(parent, undefined, options);
+
+    expect(response.status).toBe(200);
+    expect(response.body.summary.suggestions).toHaveLength(3);
+  });
 });
 
 describe('AI safety helpers', () => {
