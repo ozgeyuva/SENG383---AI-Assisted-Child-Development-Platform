@@ -60,6 +60,7 @@ function PersistedList({ storageKey, scopeKey, suggestions, childName, onApply, 
   return (
     <div className="ai-persisted-suggestions">
       <AiSuggestionCards
+        announceDismissal={!storageKey}
         scopeKey={scopeKey}
         suggestions={visible}
         childName={childName}

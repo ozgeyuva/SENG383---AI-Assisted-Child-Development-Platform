@@ -36,6 +36,27 @@ function SummaryForm({ child, token, userId, onApplySuggestion, onSaveSuggestion
     }
   }, [taskReview])
 
+    async function dismissSuggestion(suggestion, { signal }) {
+    const response = await fetch('/api/ai/suggestions/dismiss', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        child_id: child.id,
+        week_start: result.weekStart,
+        suggestion_id: suggestion.id,
+      }),
+      signal,
+    })
+
+    if (!response.ok) {
+      throw new Error('Could not save dismissal')
+    }
+
+    return true
+  }
   function openTaskReview(suggestion) {
     openerRef.current = document.activeElement
     draftVersion.current += 1
@@ -230,7 +251,7 @@ function SummaryForm({ child, token, userId, onApplySuggestion, onSaveSuggestion
               suggestions={result.summary.suggestions}
               onApply={taskReview ? undefined : onApplySuggestion || openTaskReview}
               onSave={onSaveSuggestion}
-              onDismiss={onDismissSuggestion}
+                            onDismiss={onDismissSuggestion || dismissSuggestion}
             />
           )}
         </div>

@@ -52,6 +52,7 @@ db.prepare(`
 
 const app = createApp(db, {
     jwtSecret: 'lumi-e2e-test-secret',
+    aiProviderName: 'mock',
     uploadDirectory
 });
 

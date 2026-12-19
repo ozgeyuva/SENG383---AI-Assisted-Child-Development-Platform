@@ -264,3 +264,38 @@ Run `npm test -- --runTestsByPath tests/tasks.child.test.js
 tests/tasks.database.test.js tests/tasks.routes.test.js` as one command from
 backend, or run `npm test` for the full backend suite. Tests use synthetic
 in-memory databases.
+## AI Summary Integration (KAN-196)
+
+Lumi supports Google Gemini and a deterministic mock provider
+for weekly AI-generated summaries.
+
+### Mock mode
+
+Mock mode is enabled by default and requires no API credentials.
+
+    AI_PROVIDER=mock
+
+### Gemini mode
+
+Add the following environment variables to backend/.env
+and replace the placeholder values.
+
+    AI_PROVIDER=gemini
+    GEMINI_API_KEY=your_api_key
+    GEMINI_MODEL=your_supported_gemini_model
+
+Restart the backend after changing the configuration.
+
+### Privacy and safety
+
+- Only authorized records are processed.
+- Gemini receives aggregated activity counts.
+- Personal identifiers and raw observation texts are excluded.
+- Generated facts are validated against available records.
+- AI-generated summaries require human review.
+- API credentials must never be committed to GitHub.
+
+### Testing
+
+Run npm test from the backend directory.
+Gemini integration tests use simulated API responses.

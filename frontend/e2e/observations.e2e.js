@@ -93,7 +93,7 @@ test('a linked specialist creates and edits an observation that only the parent 
     await specialistPage.getByRole('button', { name: `Edit ${title}` }).click()
 
     const editForm = specialistPage.getByRole('form', { name: 'Edit observation' })
-    await editForm.getByLabel('Title', { exact: true }).fill(editedTitle)
+    await editForm.locator('input[name="title"]').fill(editedTitle)
     await editForm.getByRole('button', { name: 'Save changes' }).click()
 
     await expect(specialistPage.getByText('Observation updated.')).toBeVisible()

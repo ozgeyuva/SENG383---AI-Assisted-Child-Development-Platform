@@ -74,7 +74,7 @@ function SuggestionCard({ suggestion, onApply, onSave, onDismiss, onRemoved }) {
   )
 }
 
-function SuggestionList({ suggestions, childName, onApply, onSave, onDismiss }) {
+function SuggestionList({ announceDismissal = true, suggestions, childName, onApply, onSave, onDismiss }) {
   const headingId = useId()
   const [removed, setRemoved] = useState([])
   const [notice, setNotice] = useState('')
@@ -102,7 +102,7 @@ function SuggestionList({ suggestions, childName, onApply, onSave, onDismiss }) 
           onDismiss={onDismiss}
           onRemoved={id => {
             setRemoved(previous => [...previous, String(id)])
-            setNotice('Suggestion dismissed.')
+            if (announceDismissal) setNotice('Suggestion dismissed.')
           }}
         />
       ))}
