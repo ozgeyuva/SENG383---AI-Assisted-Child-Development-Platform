@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import DocumentPermissions from './DocumentPermissions'
 
-export default function DocumentDetails({ document, childId, token }) {
+export default function DocumentDetails({
+  document,
+  childId,
+  token,
+  canManageSharing = false,
+  onSharingChanged,
+}) {
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const requestRef = useRef(null)
@@ -128,13 +135,22 @@ export default function DocumentDetails({ document, childId, token }) {
         </div>
       </dl>
 
-      <section className="document-access-note">
-        <h3>Who can view this document?</h3>
-        <p>
-          The parent and specialists currently linked to this child.
-          Children cannot view documents.
-        </p>
-      </section>
+      {canManageSharing ? (
+        <DocumentPermissions
+          key={JSON.stringify([childId, document.id, token])}
+          childId={childId}
+          documentId={document.id}
+          token={token}
+          onSharingChanged={onSharingChanged}
+        />
+      ) : (
+        <section className="document-access-note">
+          <h3>Document sharing</h3>
+          <p>
+            Sharing is managed by the parent. Children cannot view documents.
+          </p>
+        </section>
+      )}
     </aside>
   )
 }

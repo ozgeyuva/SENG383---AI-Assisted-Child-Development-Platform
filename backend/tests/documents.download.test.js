@@ -276,4 +276,126 @@ describe('Document view and download API', () => {
         .toEqual(content);
     }
   );
+
+  test.each([
+    ['view', 'parent'],
+    ['download', 'parent'],
+    ['view', 'specialist'],
+    ['download', 'specialist']
+  ])(
+    'revokes %s through the parent unlink API when the uploader is the %s',
+    async (action, uploaderRole) => {
+      linkSpecialist();
+
+      if (uploaderRole === 'specialist') {
+        db.prepare(`
+          UPDATE documents SET uploaded_by = ? WHERE id = ?
+        `).run(specialist.id, documentId);
+      }
+
+      // An optional grant must not retain access after the child link is removed.
+      db.prepare(`
+        INSERT INTO document_specialist_permissions (
+          document_id, specialist_id
+        ) VALUES (?, ?)
+      `).run(documentId, specialist.id);
+
+      const specialistToken = tokenFor(specialist);
+      const parentToken = tokenFor(parent);
+      const url = documentUrl(action);
+      const metadataBefore = db.prepare(`
+        SELECT * FROM documents WHERE id = ?
+      `).get(documentId);
+
+      const before = await request(app)
+        .get(url)
+        .set('Authorization', `Bearer ${specialistToken}`)
+        .buffer(true)
+        .parse(parseFile);
+
+      expect(before.status).toBe(200);
+      expect(before.body).toEqual(content);
+
+      const unlink = await request(app)
+        .delete(`/api/children/${childId}/specialists/${specialist.id}`)
+        .set('Authorization', `Bearer ${parentToken}`)
+        .send({ confirmed: true });
+
+      expect(unlink.status).toBe(204);
+
+      const after = await request(app)
+        .get(url)
+        .set('Authorization', `Bearer ${specialistToken}`);
+
+      expect(after.status).toBe(403);
+      expect(after.headers['content-disposition']).toBeUndefined();
+
+      const listAfter = await request(app)
+        .get(`/api/children/${childId}/documents`)
+        .set('Authorization', `Bearer ${specialistToken}`);
+
+      expect(listAfter.status).toBe(403);
+
+      expect(db.prepare(`
+        SELECT * FROM child_specialist_links
+        WHERE child_id = ? AND specialist_id = ?
+      `).get(childId, specialist.id)).toBeUndefined();
+
+      expect(db.prepare(`
+        SELECT * FROM document_specialist_permissions
+        WHERE document_id = ? AND specialist_id = ?
+      `).get(documentId, specialist.id)).toBeUndefined();
+
+      expect(db.prepare(`
+        SELECT * FROM documents WHERE id = ?
+      `).get(documentId)).toEqual(metadataBefore);
+
+      expect(fs.readFileSync(path.join(uploadDirectory, storageKey)))
+        .toEqual(content);
+
+      const parentAfter = await request(app)
+        .get(url)
+        .set('Authorization', `Bearer ${parentToken}`)
+        .buffer(true)
+        .parse(parseFile);
+
+      expect(parentAfter.status).toBe(200);
+      expect(parentAfter.body).toEqual(content);
+    }
+  );
+
+  test('rejects new specialist uploads after parent unlinking without writing data or files', async () => {
+    linkSpecialist();
+    const specialistToken = tokenFor(specialist);
+
+    const documentsBefore = db.prepare(`
+      SELECT * FROM documents ORDER BY id
+    `).all();
+    const filesBefore = fs.readdirSync(uploadDirectory).sort();
+
+    const unlink = await request(app)
+      .delete(`/api/children/${childId}/specialists/${specialist.id}`)
+      .set('Authorization', `Bearer ${tokenFor(parent)}`)
+      .send({ confirmed: true });
+
+    expect(unlink.status).toBe(204);
+
+    const uploadAfter = await request(app)
+      .post(`/api/children/${childId}/documents`)
+      .set('Authorization', `Bearer ${specialistToken}`)
+      .field('category', 'Reports')
+      .attach('file', content, {
+        filename: 'after-unlink.pdf',
+        contentType: 'application/pdf'
+      });
+
+    expect(uploadAfter.status).toBe(403);
+    expect(db.prepare(`
+      SELECT * FROM documents ORDER BY id
+    `).all()).toEqual(documentsBefore);
+    expect(fs.readdirSync(uploadDirectory).sort()).toEqual(filesBefore);
+    expect(fs.readFileSync(path.join(uploadDirectory, storageKey)))
+      .toEqual(content);
+  });
+
 });

@@ -132,3 +132,73 @@ test('shows a read-only calendar for a linked child account', async () => {
     })
   )
 })
+test.each([
+  ['without a linked profile', undefined],
+  ['with a linked profile', 1],
+])('hides document features from a child %s', async (_label, childId) => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ events: [] }),
+  })
+
+  vi.stubGlobal('fetch', fetchMock)
+
+  const { container } = render(
+    <App
+      user={{
+        id: 7,
+        first_name: 'Demo',
+        last_name: 'Child',
+        role: 'child',
+        childId,
+      }}
+      token="child-token"
+    />
+  )
+
+  if (childId) {
+    expect(
+      await screen.findByText('No upcoming activities.')
+    ).toBeInTheDocument()
+  } else {
+    expect(
+      screen.getByText('No child profile linked to this account.')
+    ).toBeInTheDocument()
+  }
+
+  expect(
+    screen.queryByRole('button', { name: /^documents$/i })
+  ).not.toBeInTheDocument()
+
+  expect(
+    screen.queryByRole('link', { name: /^documents$/i })
+  ).not.toBeInTheDocument()
+
+  expect(
+    screen.queryByRole('heading', { name: /^documents$/i })
+  ).not.toBeInTheDocument()
+
+  expect(
+    screen.queryByRole('form', { name: 'Upload a document' })
+  ).not.toBeInTheDocument()
+
+  expect(
+    screen.queryByLabelText('Search documents')
+  ).not.toBeInTheDocument()
+
+  expect(
+    screen.queryByRole('button', { name: /^view$/i })
+  ).not.toBeInTheDocument()
+
+  expect(
+    screen.queryByRole('button', { name: /^download$/i })
+  ).not.toBeInTheDocument()
+
+  expect(container.querySelector('input[type="file"]')).toBeNull()
+
+  const documentRequests = fetchMock.mock.calls.filter(([url]) =>
+    /\/documents(?:[/?#]|$)/.test(String(url))
+  )
+
+  expect(documentRequests).toHaveLength(0)
+})

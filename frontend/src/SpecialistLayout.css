@@ -1,0 +1,168 @@
+main.support-view.srs-task-shell.specialist-shell {
+  display: grid;
+  grid-template-columns: clamp(186px, 19vw, 288px) minmax(0, 1fr);
+  min-height: 100vh;
+  background: #f4f6f3;
+}
+
+main.specialist-shell > aside {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 28px 16px;
+  background: #fcfbf7;
+  border-right: 1px solid #e7ede9;
+}
+
+main.specialist-shell > aside > img {
+  width: 80%;
+  margin: 0 auto;
+}
+
+.specialist-shell > aside nav {
+  display: grid;
+  gap: 8px;
+}
+
+.specialist-shell > aside nav :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #496276;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+}
+
+.specialist-shell > aside nav :is(a, button).active {
+  background: #e4f2ed;
+  color: #117d6d;
+  font-weight: 600;
+}
+
+.specialist-shell > aside nav :is(a, button):hover {
+  background: #edf4ef;
+}
+
+.specialist-shell > aside nav button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.specialist-shell > aside nav svg {
+  flex-shrink: 0;
+}
+
+main.specialist-shell > .support-content {
+  min-width: 0;
+  width: 100%;
+  padding: 36px 2.3vw;
+}
+
+.specialist-task-content {
+  min-width: 0;
+}
+
+main.specialist-shell > aside > footer {
+  margin-top: auto;
+}
+
+@media (max-width: 780px) {
+  main.support-view.srs-task-shell.specialist-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  main.specialist-shell > aside {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 12px;
+    gap: 12px;
+  }
+
+  main.specialist-shell > aside > img {
+    width: 85px;
+    margin: 0;
+  }
+
+  .specialist-shell > aside nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .specialist-shell > aside nav :is(a, button) {
+    width: auto;
+  }
+
+  main.specialist-shell > aside > footer {
+    margin: 0 0 0 auto;
+  }
+
+  main.specialist-shell > .support-content {
+    padding: 20px 16px;
+  }
+}
+
+.specialist-calendar {
+  min-width: 0;
+  color: #102e36;
+}
+
+.specialist-calendar-heading {
+  margin-bottom: 22px;
+}
+
+.specialist-calendar-heading > strong {
+  color: #138071;
+  font-size: 11px;
+}
+
+.specialist-calendar-heading > h1 {
+  margin: 4px 0;
+  font-size: clamp(26px, 2.6vw, 36px);
+  letter-spacing: -.025em;
+}
+
+.specialist-calendar-heading > p {
+  margin: 6px 0 0;
+  color: #496276;
+}
+
+.specialist-calendar-picker {
+  display: grid;
+  gap: 7px;
+  width: min(100%, 360px);
+  margin-bottom: 22px;
+}
+
+.specialist-calendar-picker > label {
+  color: #496276;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.specialist-calendar-picker > select {
+  min-width: 0;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid #d6e4dc;
+  border-radius: 9px;
+  background: white;
+  color: #102e36;
+  font: inherit;
+}
+
+.specialist-calendar-picker > select:focus-visible {
+  outline: 2px solid #248576;
+  outline-offset: 2px;
+}

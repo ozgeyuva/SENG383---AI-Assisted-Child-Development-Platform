@@ -29,6 +29,26 @@ Run the backend with JWT_SECRET configured and start this frontend with
 `npm run dev`; the existing Vite proxy forwards `/api` to port 3000.
 Verify with `npm test`, `npm run build` and `npm run lint`.
 
+## Child My Tasks (KAN-122)
+
+Log in as a child using the parent's one-time code, then choose **My Tasks**.
+**My Program** returns to the existing read-only calendar. The task screen
+uses `GET /api/tasks/mine` and `PATCH /api/tasks/:taskId/complete` from KAN-123;
+the API derives the child identity from the authenticated account.
+
+Tasks are shown by due date, with day selection and previous/next week controls.
+Choosing **I did it!** updates the card and progress only after server success.
+Saving disables completion controls to prevent duplicate requests. Failed
+requests leave the task pending and allow retry. Completed cards show the
+saved timestamp in the browser's local time. Weekly stars use real task counts.
+Awaiting approval, AI-generated notes and Start-task actions are outside this
+ticket; the note shown here is static guidance, not generated AI content.
+
+Checks: `npm test`, `npm run lint`, `npm run build`. Browser acceptance:
+`npx playwright test child-tasks.e2e.js --workers=1`. Use the synthetic E2E
+server; no production records are needed. Merge KAN-123 into develop before
+merging the KAN-122 PR so its API dependency is available.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

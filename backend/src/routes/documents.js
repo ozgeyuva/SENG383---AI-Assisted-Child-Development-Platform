@@ -5,7 +5,13 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { createRequireAuth } = require('../middleware/auth');
 const { createRequireRole } = require('../middleware/access');
-const { getAccessibleDocument } = require('../db/documentAccess');
+const { getAccessibleDocument, DOCUMENT_ACCESS_CONDITION } = require('../db/documentAccess');
+const {
+  getDocumentSharing,
+  setDocumentSharing,
+  withDocumentSharingMetadata,
+  DocumentSharingError
+} = require('../db/documentSharing');
 const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
 
 function hasMatchingFileType(file) {
@@ -45,7 +51,7 @@ function createDocumentsRouter(db, options = {}) {
   const upload = multer({
     storage: multer.memoryStorage(),
     limits: {
-    fileSize: MAX_DOCUMENT_SIZE + 1,
+      fileSize: MAX_DOCUMENT_SIZE + 1,
       files: 1,
       fields: 1,
       parts: 2
@@ -74,7 +80,7 @@ function createDocumentsRouter(db, options = {}) {
       )
   `);
 
-    router.use(
+  router.use(
     '/:childId/documents',
     createRequireAuth(options),
     createRequireRole(db, ['parent', 'specialist'])
@@ -142,7 +148,7 @@ function createDocumentsRouter(db, options = {}) {
         return res.status(400).json({ error: 'A nonempty file is required' });
       }
 
-            if (req.file.size > MAX_DOCUMENT_SIZE) {
+      if (req.file.size > MAX_DOCUMENT_SIZE) {
         return res.status(413).json({
           error: 'File must be at most 10 MB'
         });
@@ -207,7 +213,7 @@ function createDocumentsRouter(db, options = {}) {
       }
     }
   );
-    router.get(
+  router.get(
     '/:childId/documents',
     requireChildAccess,
     (req, res, next) => {
@@ -253,24 +259,34 @@ function createDocumentsRouter(db, options = {}) {
             uploader.role AS uploader_role
           FROM documents
           JOIN users AS uploader ON uploader.id = documents.uploaded_by
-          WHERE documents.child_id = ?
-            AND documents.original_name LIKE ? ESCAPE '!'
-            AND (? IS NULL OR documents.category = ?)
+          JOIN children ON children.id = documents.child_id
+          JOIN users AS account ON account.id = @userId
+          WHERE documents.child_id = @childId
+            AND documents.original_name LIKE @searchPattern ESCAPE '!'
+            AND (@selectedCategory IS NULL OR documents.category = @selectedCategory)
+            AND ${DOCUMENT_ACCESS_CONDITION}
           ORDER BY documents.uploaded_at DESC, documents.id DESC
-                `).all(
-          Number(req.params.childId),
+        `).all({
+          childId: Number(req.params.childId),
+          userId: req.auth.userId,
           searchPattern,
-          selectedCategory,
           selectedCategory
+        });
+
+        const sharedDocuments = withDocumentSharingMetadata(
+          db,
+          Number(req.params.childId),
+          documents
         );
 
-        return res.status(200).json({ documents });
+        res.set('Cache-Control', 'no-store');
+        return res.status(200).json({ documents: sharedDocuments });
       } catch (error) {
         return next(error);
       }
     }
   );
-    function serveDocument(download) {
+  function serveDocument(download) {
     return (req, res, next) => {
       const { documentId, childId } = req.params;
 
@@ -344,6 +360,46 @@ function createDocumentsRouter(db, options = {}) {
     requireChildAccess,
     serveDocument(true)
   );
+  function sharingHandler(update) {
+    return (req, res, next) => {
+      const { documentId, childId } = req.params;
+
+      if (!/^[1-9]\d*$/.test(documentId) ||
+          !Number.isSafeInteger(Number(documentId))) {
+        return res.status(400).json({ error: 'Invalid document ID' });
+      }
+
+      try {
+        const args = [db, Number(childId), Number(documentId), req.auth.userId];
+        const sharing = update
+          ? setDocumentSharing(...args, req.body?.specialist_ids)
+          : getDocumentSharing(...args);
+
+        res.set('Cache-Control', 'no-store');
+        return res.status(200).json(sharing);
+      } catch (error) {
+        if (error instanceof DocumentSharingError) {
+          return res.status(error.status).json({ error: error.message });
+        }
+        return next(error);
+      }
+    };
+  }
+
+  router.get(
+    '/:childId/documents/:documentId/permissions',
+    requireChildAccess,
+    createRequireRole(db, ['parent']),
+    sharingHandler(false)
+  );
+
+  router.put(
+    '/:childId/documents/:documentId/permissions',
+    requireChildAccess,
+    createRequireRole(db, ['parent']),
+    sharingHandler(true)
+  );
+
   return router;
 }
 

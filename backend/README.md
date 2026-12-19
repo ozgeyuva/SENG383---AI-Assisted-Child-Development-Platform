@@ -168,3 +168,99 @@ Responses:
 Rejected requests do not create tasks. The API rechecks the stored account
 role and child ownership or specialist linkage on every request. Task listing and completion are
 separate work items.
+
+## Child task API (KAN-123)
+
+Both endpoints require a valid JWT and a current stored Child role. The server
+derives the child profile from users/child_accounts on every request; request
+body, query parameters and client-supplied JWT childId values cannot override
+that mapping. Accounts without a child mapping cannot access these endpoints.
+
+- `GET /api/tasks/mine`: returns 200 with `{ tasks }`, containing only that
+  child's tasks from all assigners, ordered by due date then ID. An empty list
+  is valid. No child ID parameter is required.
+- `PATCH /api/tasks/:taskId/complete`: returns 200 with `{ task }`. No request
+  body is required. The server sets Completed and completed_at through the
+  shared KAN-126 completeTaskForChild helper. It accepts completion from Not
+  Started or In Progress and preserves the first timestamp on repeated requests.
+  Mapping lookup and update run in one SQLite immediate transaction.
+- Invalid task IDs return 400. A missing, invalid or expired JWT, or deleted
+  account, returns 401. Parent/specialist roles, unmapped children, and tasks
+  belonging to another child return 403. A nonexistent task returns the same
+  403 response as another child's task, without disclosing its existence.
+
+Parent/specialist task assignment and listing remain unchanged. Their existing
+GET response already includes the saved completion status/time. Start-task
+transitions (KAN-130), the child UI (KAN-122) and automatic assigner refresh
+(KAN-124) are separate tasks.
+
+Run `npm test -- --runTestsByPath tests/tasks.child.test.js
+tests/tasks.database.test.js tests/tasks.routes.test.js` as one command from
+backend, or run `npm test` for the full backend suite. Tests use synthetic
+in-memory databases.
+## Child code login (SRS FR-M1-10–13)
+
+The parent selects a child, opens **Access Permission**, and uses **Generate
+child login code** in the child-account card. The child chooses **Child log in**
+on the login screen and enters the eight-character code. No child email or
+password is required. Child task completion remains a separate M4 feature.
+
+- `POST /api/children/:childId/login-code`: owner-parent JWT required.
+  Returns 201 with `{ code, expiresAt }`; inaccessible profiles return 403.
+- `POST /api/auth/child-login`: accepts `{ code }`; returns the existing
+  `{ token, user }` session contract with Child role and childId. Invalid,
+  expired, replaced and used codes all return the same 401 message.
+- Codes expire after ten minutes. Generating a new code revokes the previous
+  unused code. Redemption, account linking and code consumption are atomic.
+  Existing child accounts are reused; otherwise an internal account with a
+  random, undisclosed password and reserved .invalid email is created to reuse
+  the current users/child_accounts/JWT authorization model.
+- Only an HMAC digest is stored, keyed by JWT_SECRET; raw codes are returned
+  once to the parent with Cache-Control: no-store. Codes are not logged.
+  Changing JWT_SECRET also invalidates outstanding codes.
+- Five consecutive failed code attempts block the client IP for ten minutes.
+  A successful login resets the counter. Persistent SQLite counters survive
+  application restarts. A 429 includes Retry-After in seconds.
+- Client identity uses Express req.ip with the existing default trust-proxy
+  setting (false), so arbitrary X-Forwarded-For cannot bypass the limit.
+  A future reverse-proxy deployment must explicitly configure its trusted proxy
+  addresses before relying on per-client limits.
+
+Migration 011 adds code and attempt storage through createDatabase. The normal
+server startup applies it; do not manually edit an existing database. Public
+child registration remains disabled and parent/specialist login is unchanged.
+
+Checks: backend `npm test`; frontend `npm test`, `npm run lint`,
+`npm run build`; browser acceptance:
+`npx playwright test child-code-login.e2e.js --workers=1` from frontend.
+
+## Child task API (KAN-123)
+
+Both endpoints require a valid JWT and a current stored Child role. The server
+derives the child profile from users/child_accounts on every request; request
+body, query parameters and client-supplied JWT childId values cannot override
+that mapping. Accounts without a child mapping cannot access these endpoints.
+
+- `GET /api/tasks/mine`: returns 200 with `{ tasks }`, containing only that
+  child's tasks from all assigners, ordered by due date then ID. An empty list
+  is valid. No child ID parameter is required.
+- `PATCH /api/tasks/:taskId/complete`: returns 200 with `{ task }`. No request
+  body is required. The server sets Completed and completed_at through the
+  shared KAN-126 completeTaskForChild helper. It accepts completion from Not
+  Started or In Progress and preserves the first timestamp on repeated requests.
+  Mapping lookup and update run in one SQLite immediate transaction.
+- Invalid task IDs return 400. A missing, invalid or expired JWT, or deleted
+  account, returns 401. Parent/specialist roles, unmapped children, and tasks
+  belonging to another child return 403. A nonexistent task returns the same
+  403 response as another child's task, without disclosing its existence.
+
+Parent/specialist task assignment and listing remain unchanged. Their existing
+GET response already includes the saved completion status/time. Start-task
+transitions (KAN-130), the child UI (KAN-122) and automatic assigner refresh
+(KAN-124) are separate tasks. Child-code login remains its own feature branch
+until merged into develop.
+
+Run `npm test -- --runTestsByPath tests/tasks.child.test.js
+tests/tasks.database.test.js tests/tasks.routes.test.js` as one command from
+backend, or run `npm test` for the full backend suite. Tests use synthetic
+in-memory databases.

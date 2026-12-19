@@ -2,11 +2,26 @@ const express = require('express');
 const { createRequireAuth } = require('../middleware/auth');
 const { createRequireRole } = require('../middleware/access');
 const { removeChildSpecialistLink } = require('../db/childSpecialistLinks');
+const { createChildLoginCodes } = require('../db/childLoginCodes');
 function createChildrenRouter(db, options = {}) {
   const router = express.Router();
+  const loginCodes = createChildLoginCodes(db, options);
 
   router.use(createRequireAuth(options));
   router.use(createRequireRole(db, ['parent']));
+
+  router.post('/:childId/login-code', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+      const { childId } = req.params;
+      if (!/^[1-9]\d*$/.test(childId) || !Number.isSafeInteger(Number(childId))) {
+        return res.status(400).json({ error: 'Invalid child ID' });
+      }
+      const result = loginCodes.generate(Number(childId), req.auth.userId);
+      if (!result) return res.status(403).json({ error: 'Child profile is not accessible' });
+      return res.status(201).json(result);
+    } catch (error) { return next(error); }
+  });
 
   router.get('/', (req, res, next) => {
   try {
