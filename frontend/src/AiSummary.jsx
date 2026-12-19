@@ -6,6 +6,7 @@ import AiReviewGuidance from './AiReviewGuidance.jsx'
 import './AiSummary.css'
 
 const failureMessage = 'The AI summary could not be generated. Please try again.'
+const summaryTimeoutMs = 20_000
 
 function SummaryForm({ child, token }) {
   const headingId = useId()
@@ -18,15 +19,22 @@ function SummaryForm({ child, token }) {
   const [canRetry, setCanRetry] = useState(false)
   const [saving, setSaving] = useState(false)
   const requestRef = useRef(null)
+  const timeoutRef = useRef(null)
 
   useEffect(() => () => {
-    requestRef.current?.abort()
+    clearTimeout(timeoutRef.current)
+    timeoutRef.current = null
+    const request = requestRef.current
     requestRef.current = null
+    request?.abort()
   }, [])
 
   function changeWeek(value) {
-    requestRef.current?.abort()
+    clearTimeout(timeoutRef.current)
+    timeoutRef.current = null
+    const request = requestRef.current
     requestRef.current = null
+    request?.abort()
     setWeekStart(value)
     setResult(null)
     setError('')
@@ -55,6 +63,16 @@ function SummaryForm({ child, token }) {
     const controller = new AbortController()
     requestRef.current = controller
     setSaving(true)
+    const timeoutId = setTimeout(() => {
+      if (requestRef.current !== controller) return
+      requestRef.current = null
+      timeoutRef.current = null
+      controller.abort()
+      setSaving(false)
+      setError(failureMessage)
+      setCanRetry(true)
+    }, summaryTimeoutMs)
+    timeoutRef.current = timeoutId
 
     try {
       const response = await fetch('/api/ai/summaries', {
@@ -71,8 +89,9 @@ function SummaryForm({ child, token }) {
       if (controller.signal.aborted || requestRef.current !== controller) return
 
       if (!response.ok) {
-        setError(typeof data?.error === 'string' ? data.error : failureMessage)
-        setCanRetry(response.status >= 500)
+        const message = typeof data?.error === 'string' ? data.error.trim() : ''
+        setError(message || failureMessage)
+        setCanRetry(response.status >= 500 || [408, 429].includes(response.status))
         return
       }
 
@@ -97,8 +116,10 @@ function SummaryForm({ child, token }) {
         setCanRetry(true)
       }
     } finally {
+      clearTimeout(timeoutId)
       if (requestRef.current === controller) {
         requestRef.current = null
+        timeoutRef.current = null
         setSaving(false)
       }
     }
