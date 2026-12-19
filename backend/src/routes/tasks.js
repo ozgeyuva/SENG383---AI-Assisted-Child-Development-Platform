@@ -10,6 +10,33 @@ function createTasksRouter(db, options = {}) {
   router.use(createRequireAuth(options));
   const requireTaskAccessRole = createRequireRole(db, ['parent', 'specialist']);
   const requireChildRole = createRequireRole(db, ['child']);
+  const requireSpecialistRole = createRequireRole(db, ['specialist']);
+
+  // Search only currently linked children and the authenticated specialist's assignments.
+  router.get('/assigned', requireSpecialistRole, (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+      const { search = '' } = req.query;
+      if (typeof search !== 'string' || search.length > 200 ||
+          Object.keys(req.query).some(key => key.startsWith('search['))) {
+        return res.status(400).json({ error: 'Search must be text of at most 200 characters.', field: 'search' });
+      }
+      const normalize = value => value.normalize('NFC').toLowerCase().trim().replace(/\s+/g, ' ');
+      const query = normalize(search);
+      const tasks = db.prepare(`
+        SELECT t.*, c.first_name AS child_first_name, c.last_name AS child_last_name
+        FROM tasks t JOIN children c ON c.id = t.child_id
+        WHERE t.assigned_by = ? AND EXISTS (
+          SELECT 1 FROM child_specialist_links l
+          WHERE l.child_id = t.child_id AND l.specialist_id = ?
+        ) ORDER BY t.due_date ASC, t.id ASC
+      `).all(req.auth.userId, req.auth.userId).filter(task =>
+        normalize(task.title).includes(query) ||
+        normalize(task.child_first_name + ' ' + task.child_last_name).includes(query)
+      );
+      return res.json({ tasks });
+    } catch (error) { return next(error); }
+  });
 
   // Child identity always comes from the current account mapping, not request data.
   const listOwnTasks = db.transaction((userId) => {
