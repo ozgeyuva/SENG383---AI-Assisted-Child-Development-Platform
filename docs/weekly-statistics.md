@@ -64,3 +64,29 @@ Example:
 
     npm.cmd test -- --runTestsByPath tests/statistics.access.test.js tests/statistics.database.test.js tests/statistics.weekly.test.js
     npm.cmd run test:coverage
+
+## Statistics screen (KAN-173)
+
+The existing parent sidebar child selector and the specialist's linked-child
+list supply the statistics selection. Both dashboards now expose Statistics.
+The shared StatisticsPage uses Figure 14 (docs/img/figure-14.png): the progress
+heading, week controls, four summary cards, left subject/overview/daily panels
+and right weekly trend panel. Existing application navigation is reused.
+Unsupported metric/chart panels display neutral no-data states rather than
+mock values; their calculations belong to the later M7 tickets. Month remains
+disabled until the optional monthly feature is implemented.
+
+The date picker accepts any day and selects its Monday–Sunday week. Arrows
+move exactly one week, including year/leap/DST boundaries. The current local
+calendar week is selected initially; date-only UTC arithmetic matches the API.
+The request sends the existing token and no-store. Child/week/session changes
+immediately hide old data and abort the previous request; late responses cannot
+replace the current selection. Errors and a 20-second timeout show Retry
+statistics. No statistics request is sent without a child/session. The backend
+remains responsible for authorization.
+
+Frontend checks:
+
+    npm.cmd test -- tests/StatisticsPage.test.jsx tests/statisticsWeek.test.js
+    npm.cmd run lint
+    npm.cmd run build

@@ -8,6 +8,7 @@ import DocumentsPage from './DocumentsPage'
 import ChildTasksPage from './ChildTasksPage'
 import Observations from './Observations'
 import AiSummary from './AiSummary'
+import StatisticsPage from './StatisticsPage'
 import './ParentLayout.css'
 
 function MenuIcon({ path }) {
@@ -42,8 +43,9 @@ export default function ParentDashboard({
   const showAccess = view === 'access' && selectedChild && token
   const showDocuments = view === 'documents' && selectedChild && token
   const showTasks = view === 'tasks'
+  const showStatistics = view === 'statistics'
   const showInputs = view === 'inputs' && selectedChild && token
-  const showProgram = !showAccess && !showDocuments && !showTasks && !showInputs
+  const showProgram = !showAccess && !showDocuments && !showTasks && !showInputs && !showStatistics
 
   const name = [user.first_name, user.last_name]
     .filter(Boolean)
@@ -102,6 +104,11 @@ export default function ParentDashboard({
             Documents
           </button>
 
+          <button type="button" aria-current={showStatistics ? 'page' : undefined}
+            className={showStatistics ? 'active' : ''} onClick={() => navigate('statistics')} disabled={!selectedChild}>
+            <MenuIcon path="M4 20V9h4v11m2 0V4h4v16m2 0V7h4v13" />Statistics
+          </button>
+
           {selectedChild && (
             <a
               href="#expert-inputs"
@@ -154,6 +161,7 @@ export default function ParentDashboard({
       </aside>
 
       <div id="program">
+        {showStatistics && <StatisticsPage child={selectedChild} token={token} />}
         {showTasks && (
           <ChildTasksPage
             token={token}
