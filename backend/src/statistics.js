@@ -28,4 +28,15 @@ function weeklyStatusDistribution(counts, totalTasks) {
   });
 }
 
-module.exports = { parseStatisticsWeek, weeklyCompletionRate, weeklyStatusDistribution };
+function weeklyDailyCompletion(rows, weekStart) {
+  const start = new Date(weekStart + 'T00:00:00.000Z');
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(start);
+    day.setUTCDate(day.getUTCDate() + index);
+    const date = day.toISOString().slice(0, 10);
+    const counts = rows.find(row => row.date === date) ?? { totalTasks: 0, completedTasks: 0 };
+    return { date, totalTasks: counts.totalTasks, completedTasks: counts.completedTasks, completionRate: weeklyCompletionRate(counts) };
+  });
+}
+
+module.exports = { parseStatisticsWeek, weeklyCompletionRate, weeklyStatusDistribution, weeklyDailyCompletion };

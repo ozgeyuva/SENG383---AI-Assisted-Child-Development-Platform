@@ -15,7 +15,7 @@ parameters return 400 with a field name; missing/invalid/expired sessions and
 missing accounts return 401. Disallowed stored roles return 403.
 
 The response is { statistics: { childId, weekStart, weekEnd, totalTasks,
-completedTasks, completionRate, categories, statuses } }. weekEnd is the inclusive Sunday. Responses use no-store.
+completedTasks, completionRate, categories, statuses, daily } }. weekEnd is the inclusive Sunday. Responses use no-store.
 Authorization and the protected read run in one SQLite transaction.
 
 M7 describes statistics for an accessible child, across all of that child's
@@ -202,3 +202,20 @@ Run npm.cmd run test:e2e:statistics from frontend for both statistics browser
 files. The full existing CI Playwright run discovers them automatically.
 See [statistics acceptance](statistics-acceptance.md) for the scenario matrix,
 fixed synthetic data, setup, access/revocation coverage and report locations.
+
+## Daily completion (KAN-186)
+
+statistics.daily is an ordered array of seven { date, totalTasks,
+completedTasks, completionRate } entries, Monday through Sunday. The database
+groups existing tasks by due_date within the authorized child's selected week;
+the service fills missing dates with counts 0 and rate null. A non-empty day
+with no completed tasks returns 0%. Rates use the same whole-percentage rounding
+as weekly/category metrics. A completion timestamp does not move a task to
+another day. Daily counts sum to the weekly counts, but averaging daily rates
+is not the weekly completion formula.
+
+Daily data is read in the existing protected SQLite transaction and includes
+all assigners for the accessible child. No new endpoint, table, index or
+dependency is added. Restart the backend after updating.
+
+    npm.cmd test -- --runTestsByPath tests/statistics.daily.test.js
