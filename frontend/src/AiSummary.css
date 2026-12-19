@@ -77,9 +77,26 @@
 .ai-summary-card .ai-summary-result { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid #e9edea; }
 .ai-summary-card .ai-summary-badge { justify-self: start; padding: 4px 8px; border-radius: 12px; background: #e6f3ee; color: #207c6c; font-size: 11px; font-weight: 600; }
 .ai-summary-card .ai-summary-text { white-space: pre-line; }
-.ai-summary-card .ai-summary-review,
 .ai-summary-card .ai-summary-disclaimer { font-size: 11px; }
-.ai-summary-card .ai-summary-review { padding-top: 12px; border-top: 1px solid #e9edea; }
+.ai-summary-card .ai-review-guidance {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e9edea;
+  border-radius: 8px;
+  background: #f6f9f7;
+  color: #596d78;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.ai-summary-card .ai-review-guidance h3 {
+  margin: 0;
+  color: #0b1430;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
 .ai-summary-card .ai-summary-output { display: grid; gap: 12px; }
 .ai-summary-card .ai-summary-covered { display: grid; gap: 4px; }
 .ai-summary-card .ai-summary-covered strong { color: #0b1430; font-size: 12px; }

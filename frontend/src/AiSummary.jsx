@@ -2,15 +2,16 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { currentMonday, formatSummaryWeek, weekEnding } from './aiSummaryDates'
 import sparkIcon from './assets/ai-summary-spark.svg'
 import AiSummarySources from './AiSummarySources.jsx'
+import AiReviewGuidance from './AiReviewGuidance.jsx'
 import './AiSummary.css'
 
 const failureMessage = 'The AI summary could not be generated. Please try again.'
-const reviewNotice = 'For information only. Human review is required. This summary does not provide a diagnosis or treatment.'
 
 function SummaryForm({ child, token }) {
   const headingId = useId()
   const weekId = useId()
   const helpId = useId()
+  const reviewId = useId()
   const [weekStart, setWeekStart] = useState(currentMonday)
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
@@ -114,7 +115,7 @@ function SummaryForm({ child, token }) {
         Generate a weekly summary from the records you can access.
       </p>
 
-      <form onSubmit={generate} aria-label="Generate a weekly AI summary" aria-busy={saving}>
+      <form onSubmit={generate} aria-label="Generate a weekly AI summary" aria-busy={saving} aria-describedby={reviewId}>
         <p className="ai-summary-child">
           <span>Child</span>
           <strong>{child ? `${child.first_name} ${child.last_name || ''}`.trim() : 'Select a child'}</strong>
@@ -138,6 +139,7 @@ function SummaryForm({ child, token }) {
         </button>
       </form>
 
+      {result?.status !== 'ok' && <AiReviewGuidance id={reviewId} />}
       {saving && <p role="status">Generating your weekly summary...</p>}
       {error && (
         <div className="ai-summary-error">
@@ -150,12 +152,13 @@ function SummaryForm({ child, token }) {
       )}
       {result?.status === 'ok' && (
         <div className="ai-summary-result">
-          <div className="ai-summary-output" role="status">
+          <div className="ai-summary-output" role="status" aria-describedby={reviewId}>
             <span className="ai-summary-badge">AI-generated</span>
             <p className="ai-summary-covered">
               <strong>Covered week</strong>
               <span>{formatSummaryWeek(result.weekStart)}</span>
             </p>
+            <AiReviewGuidance id={reviewId} />
             <p className="ai-summary-text">{result.summary.text}</p>
             {typeof result.summary.disclaimer === 'string' && result.summary.disclaimer.trim() && (
               <p className="ai-summary-disclaimer">{result.summary.disclaimer}</p>
@@ -170,7 +173,6 @@ function SummaryForm({ child, token }) {
           />
         </div>
       )}
-      <p className="ai-summary-review">{reviewNotice}</p>
     </section>
   )
 }
