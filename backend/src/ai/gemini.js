@@ -79,9 +79,31 @@ function createGeminiProvider({ apiKey, model, request = fetch }) {
                             }
                         ],
                         generationConfig: {
-                            responseMimeType: 'application/json',
-                            temperature: 0
-                        }
+    responseMimeType: 'application/json',
+    temperature: 0,
+    responseJsonSchema: {
+        type: 'object',
+        properties: {
+            facts: {
+                type: 'array',
+                items: {
+                    type: 'string',
+                    enum: Object.keys(facts)
+                },
+                minItems: 1,
+                maxItems: Object.keys(facts).length
+            },
+            suggestions: {
+                type: 'array',
+                items: {
+                    type: 'string'
+                },
+                maxItems: 3
+            }
+        },
+        required: ['facts', 'suggestions']
+    }
+}
                     })
                 }
             );
