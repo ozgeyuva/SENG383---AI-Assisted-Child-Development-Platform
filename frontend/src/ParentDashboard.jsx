@@ -7,6 +7,7 @@ import ChildSchedule from './ChildSchedule'
 import DocumentsPage from './DocumentsPage'
 import ChildTasksPage from './ChildTasksPage'
 import Observations from './Observations'
+import AiSummary from './AiSummary'
 import './ParentLayout.css'
 
 function MenuIcon({ path }) {
@@ -170,13 +171,16 @@ export default function ParentDashboard({
         )}
 
         {showInputs && (
-          <section id="expert-inputs">
-            <Observations
-              key={JSON.stringify([selectedChild.id, token])}
-              childId={selectedChild.id}
-              childName={selectedChild.first_name}
-              token={token}
-            />
+          <section id="expert-inputs" className="ai-summary-layout">
+            <div>
+              <Observations
+                key={JSON.stringify([selectedChild.id, token])}
+                childId={selectedChild.id}
+                childName={selectedChild.first_name}
+                token={token}
+              />
+            </div>
+            <AiSummary child={selectedChild} token={token} />
           </section>
         )}
 
