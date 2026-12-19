@@ -1,0 +1,149 @@
+.observations {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  color: #101c38;
+}
+
+.observations-head h2 {
+  margin: 0;
+  font: 700 24px/1.25 ui-rounded, system-ui, sans-serif;
+}
+
+.observations-head p,
+.observations-message {
+  margin: 4px 0 0;
+  color: #50616b;
+}
+
+.observations-new,
+.observations-filters,
+.observation-card {
+  background: white;
+  border: 1px solid #dfe9e4;
+  border-radius: 16px;
+  padding: clamp(14px, 1.5vw, 22px);
+}
+
+.observations-new summary {
+  color: #146f61;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.observations-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.observations label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.observations :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #d5e2dc;
+  border-radius: 10px;
+  background: #fbfcfa;
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+}
+
+.observations [aria-invalid="true"] {
+  border-color: #b3261e;
+}
+
+.observation-form fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  border: 0;
+  margin: 14px 0 0;
+  padding: 0;
+}
+
+.observation-wide {
+  grid-column: 1 / -1;
+}
+
+.observation-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.observations-list {
+  display: grid;
+  gap: 22px;
+}
+
+.observations-list h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: #445876;
+}
+
+.observations-list ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.observation-card header,
+.observation-card footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.observation-card h4 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.observation-area {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #e2f2ec;
+  color: #117060;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.observation-meta {
+  margin: 6px 0 0;
+  color: #536582;
+  font-size: 13px;
+}
+
+.observation-text {
+  margin: 10px 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.observation-edited {
+  color: #8a5a00;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .observations-filters,
+  .observation-form fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

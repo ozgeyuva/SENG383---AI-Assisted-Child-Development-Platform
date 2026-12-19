@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import useTaskData from './useTaskData'
+import TaskIcon from './TaskIcon'
+import completionTime from './taskCompletionTime'
 
 const statusClasses = {
   'Not Started': 'task-not-started',
@@ -12,47 +15,19 @@ function formatDate(value) {
   })
 }
 
-function TaskList({ childId, token }) {
-  const [tasks, setTasks] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [attempt, setAttempt] = useState(0)
+function TaskList({ childId, token, tasks: suppliedTasks, emptyMessage }) {
+  const loaded = useTaskData(childId, token, 0, suppliedTasks === undefined)
+  const tasks = suppliedTasks ?? loaded.tasks
+  const loading = suppliedTasks === undefined && loaded.loading
+  const error = suppliedTasks === undefined && loaded.error
   const [filter, setFilter] = useState('All')
-
-  useEffect(() => {
-    const controller = new AbortController()
-    async function loadTasks() {
-      try {
-        const response = await fetch(`/api/tasks?childId=${encodeURIComponent(childId)}`, {
-          headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
-        })
-        const data = await response.json()
-        if (!response.ok) throw new Error(data.error || 'Could not load tasks.')
-        if (!Array.isArray(data.tasks)) throw new Error('Could not load tasks.')
-        if (!controller.signal.aborted) {
-          setTasks(data.tasks)
-          setError('')
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) setError(error.message || 'Could not load tasks.')
-      } finally {
-        if (!controller.signal.aborted) setLoading(false)
-      }
-    }
-    loadTasks()
-    return () => controller.abort()
-  }, [childId, token, attempt])
 
   if (loading) return <p role="status">Loading tasks...</p>
   if (error) return <div>
     <p className="form-error" role="alert">{error}</p>
-    <button type="button" className="secondary-button" onClick={() => {
-      setLoading(true)
-      setError('')
-      setAttempt(previous => previous + 1)
-    }}>Retry Tasks</button>
+    <button type="button" className="secondary-button" onClick={loaded.retry}>Retry Tasks</button>
   </div>
-  if (!tasks.length) return <p>No tasks assigned yet. Use the form to assign the first task.</p>
+  if (!tasks.length) return <p>{emptyMessage || 'No tasks assigned yet. Use the form to assign the first task.'}</p>
 
   const visible = tasks.filter(task => filter === 'All' || task.status === filter)
   const groups = Object.groupBy(visible, task => task.due_date)
@@ -62,23 +37,31 @@ function TaskList({ childId, token }) {
       <div className="task-filters" role="group" aria-label="Filter tasks by status">
         {['All', 'Not Started', 'In Progress', 'Completed'].map(status => (
           <button key={status} type="button" className="secondary-button"
+            aria-label={`${status} (${status === 'All' ? tasks.length : tasks.filter(task => task.status === status).length})`}
             aria-pressed={filter === status} onClick={() => setFilter(status)}>
-            {status} ({status === 'All' ? tasks.length : tasks.filter(task => task.status === status).length})
+            {status === 'Not Started' ? 'To Do' : status} ({status === 'All' ? tasks.length : tasks.filter(task => task.status === status).length})
           </button>
         ))}
       </div>
       {!visible.length && <p>No {filter.toLowerCase()} tasks.</p>}
       {Object.entries(groups).sort(([a], [b]) => a.localeCompare(b)).map(([date, items]) => (
         <section className="task-day" key={date} aria-label={`Tasks due ${date}`}>
-          <h3><time dateTime={date}>{formatDate(date)}</time></h3>
+          <h3><time dateTime={date}>{formatDate(date)}</time><span>{items.length} {items.length === 1 ? 'task' : 'tasks'}</span></h3>
           <ul>
             {items.map(task => <li key={task.id} className="task-row">
-              <div className="task-row-heading">
-                <h4>{task.title}</h4>
-                <span className={`task-badge ${statusClasses[task.status] || ''}`}>{task.status}</span>
+              <span className={`srs-task-check ${task.status === 'Completed' ? 'is-complete' : ''}`} aria-hidden="true">
+                {task.status === 'Completed' && <TaskIcon name="check" size={18} />}
+              </span>
+              <div className="srs-task-copy">
+                <div className="task-row-heading"><h4>{task.title}</h4><span className="task-category" data-category={task.category}>{task.category}</span></div>
+                <p className="task-description">{task.description}</p>
               </div>
-              <p className="task-description">{task.description}</p>
-              <span className="task-category">{task.category}</span>
+              <div className="srs-task-meta">
+                <span className={`task-badge ${statusClasses[task.status] || ''}`}>{task.status}</span>
+                {task.status === 'Completed' && task.completed_at && (
+                  <small className="task-completion-time">Completed {completionTime(task.completed_at)}</small>
+                )}
+              </div>
             </li>)}
           </ul>
         </section>

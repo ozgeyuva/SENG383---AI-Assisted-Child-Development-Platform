@@ -21,7 +21,7 @@ Lumi uses a layered client–server architecture with a React frontend, an Expre
 | Database | SQLite |
 | Authentication | JWT, bcrypt password hashing |
 | Document storage | Local filesystem; metadata and permissions in SQLite |
-| AI integration | Gemini API or GitHub Models, accessed through a backend service with mock mode |
+| AI integration | Google Gemini API through a backend provider with deterministic mock mode and output validation |
 | Testing | Vitest, Jest, Supertest, Playwright |
 | CI | GitHub Actions |
 

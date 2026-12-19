@@ -29,6 +29,65 @@ Run the backend with JWT_SECRET configured and start this frontend with
 `npm run dev`; the existing Vite proxy forwards `/api` to port 3000.
 Verify with `npm test`, `npm run build` and `npm run lint`.
 
+## Assigner task refresh (KAN-124)
+
+Parent task lists and specialist lists/details refresh on window focus, on
+returning to a visible tab, and every 15 seconds while visible. Hidden tabs
+do not start periodic requests. Only one refresh runs at a time; requests time
+out after 20 seconds, and navigation/account changes abort pending requests
+and remove listeners/timers. All task reads use fetch cache: no-store.
+
+Parent task lists open on the current week, not the earliest task's due week.
+Date arrows still allow historical weeks/months, and a manually selected period
+is preserved on refresh. Empty periods are distinguished from an account with
+no assignments.
+
+Background refresh keeps form drafts, selected filters and the open specialist
+detail. Details are resolved from the latest task list rather than a saved task
+object. Status, counts and completion timestamps update from the API response;
+timestamps are interpreted as UTC and displayed in the browser's local time.
+Errors clear stale task records, including an open detail after revoked access,
+and expose Retry Tasks. The next visible refresh also retries automatically.
+
+The shared lifecycle is in src/useRefreshingTasks.js; parent requests continue
+through useTaskData, and specialist multi-child reads use the same lifecycle.
+No new API, websocket service, or UI layout is introduced. Merge KAN-125 before
+KAN-124 to include the task API's no-store response header as well.
+
+Checks: npm test, npm run lint, npm run build. Targeted browser acceptance:
+`npx playwright test task-refresh.e2e.js --workers=1`. This uses three separate
+synthetic parent/specialist/child sessions and verifies status refresh, saved
+completion time, preservation of a parent draft and specialist search/detail.
+
+## Child My Tasks (KAN-122)
+
+Log in as a child using the parent's one-time code, then choose **My Tasks**.
+**My Program** returns to the existing read-only calendar. The task screen
+uses `GET /api/tasks/mine` and `PATCH /api/tasks/:taskId/complete` from KAN-123;
+the API derives the child identity from the authenticated account.
+
+Tasks are shown by due date, with day selection and previous/next week controls.
+Choosing **I did it!** updates the card and progress only after server success.
+Saving disables completion controls to prevent duplicate requests. Failed
+requests leave the task pending and allow retry. Completed cards show the
+saved timestamp in the browser's local time. Weekly stars use real task counts.
+Awaiting approval, AI-generated notes and Start-task actions are outside this
+ticket; the note shown here is static guidance, not generated AI content.
+
+Checks: `npm test`, `npm run lint`, `npm run build`. Browser acceptance:
+`npx playwright test child-tasks.e2e.js --workers=1`. Use the synthetic E2E
+server; no production records are needed. Merge KAN-123 into develop before
+merging the KAN-122 PR so its API dependency is available.
+
+## Statistics acceptance (KAN-178)
+
+Run `npm run test:e2e:statistics` to verify weekly/category statistics through
+real parent, linked-specialist and code-login child sessions. Tests include
+week boundaries, rounded rates, N/A versus zero percent, child isolation and
+specialist unlink/relink. The standard CI `npx playwright test` command already
+includes the statistics files, including daily-chart checks. See [the acceptance matrix](../docs/statistics-acceptance.md)
+for setup, deterministic fixtures and report locations.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

@@ -2,9 +2,27 @@ const jwt = require('jsonwebtoken');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { findChildIdForUser } = require('../db/childAccounts');
+const { createChildLoginCodes } = require('../db/childLoginCodes');
 
-function createAuthRouter(db, { jwtSecret } = {}) {
+function createAuthRouter(db, options = {}) {
+    const { jwtSecret } = options;
     const router = express.Router();
+    const loginCodes = createChildLoginCodes(db, options);
+
+    router.post('/child-login', (req, res, next) => {
+        res.set('Cache-Control', 'no-store');
+        try {
+            const result = loginCodes.redeem(req.body?.code, req.ip);
+            if (result.status === 429) {
+                res.set('Retry-After', String(result.retryAfter));
+                return res.status(429).json({ error: 'Too many attempts. Try again later.', retryAfter: result.retryAfter });
+            }
+            if (result.status !== 200) {
+                return res.status(401).json({ error: 'Invalid, expired or already used login code.' });
+            }
+            return res.json({ token: result.token, user: result.user });
+        } catch (error) { return next(error); }
+    });
 
     router.post('/register', async (req, res, next) => {
         const { first_name, last_name, email, password, role } = req.body || {};

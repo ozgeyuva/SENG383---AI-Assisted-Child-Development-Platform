@@ -2,8 +2,16 @@ import { useEffect, useId, useRef, useState } from 'react'
 
 const emptyForm = { title: '', description: '', category: '', due_date: '' }
 
-function TaskForm({ childId, token, onCreated }) {
-  const [form, setForm] = useState({ ...emptyForm })
+function initialForm(values) {
+  const result = { ...emptyForm }
+  for (const field of Object.keys(emptyForm)) {
+    if (typeof values?.[field] === 'string') result[field] = values[field]
+  }
+  return result
+}
+
+function TaskForm({ childId, token, onCreated, children, entryPage = false, initialValues, submitLabel = 'Assign Task', onCancel }) {
+  const [form, setForm] = useState(() => initialForm(initialValues))
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [categoryError, setCategoryError] = useState('')
@@ -29,7 +37,12 @@ function TaskForm({ childId, token, onCreated }) {
             data.categories.some(category => typeof category !== 'string' || !category.trim())) {
           throw new Error('No task categories are available. Please try again.')
         }
-        if (!controller.signal.aborted) setCategories(data.categories)
+        if (!controller.signal.aborted) {
+          setCategories(data.categories)
+          setForm(previous => data.categories.includes(previous.category) || !previous.category
+            ? previous
+            : { ...previous, category: '' })
+        }
       } catch (error) {
         if (!controller.signal.aborted) setCategoryError(error.message || 'Could not load categories.')
       } finally {
@@ -64,6 +77,7 @@ function TaskForm({ childId, token, onCreated }) {
         errors[field] = `${label} is required.`
       }
     }
+    if (form.title.trim().length > 120) errors.title = 'Title must be at most 120 characters.'
     const date = new Date(`${form.due_date}T00:00:00.000Z`)
     if (form.due_date && (!/^\d{4}-\d{2}-\d{2}$/.test(form.due_date) ||
         Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== form.due_date)) {
@@ -135,35 +149,37 @@ function TaskForm({ childId, token, onCreated }) {
   }
 
   return (
-    <form className="child-form task-form" aria-label="Assign a new task" onSubmit={handleSubmit} noValidate>
+    <form className={`child-form task-form${entryPage ? ' srs-entry-form' : ''}`} aria-label="Assign a new task" onSubmit={handleSubmit} noValidate>
       <fieldset disabled={saving || loading || !!categoryError}>
+        {entryPage && <label className="srs-entry-type">Entry type<select aria-label="Entry type" disabled><option>Task</option></select></label>}
         <label>
-          Title
-          <input name="title" value={form.title} onChange={handleChange} {...fieldProps('title')}
+          Task Title
+          <input name="title" aria-label="Title" value={form.title} onChange={handleChange} {...fieldProps('title')}
             placeholder="e.g., Read for 15 minutes" required />
         </label>
         {fieldError('title')}
         <label>
-          Description
-          <textarea name="description" value={form.description} onChange={handleChange} {...fieldProps('description')}
+          {entryPage ? 'Notes / Instructions' : 'Description'}
+          <textarea name="description" aria-label="Description" value={form.description} onChange={handleChange} {...fieldProps('description')}
             placeholder="Add task details..." rows={4} required />
         </label>
         {fieldError('description')}
         <label>
-          Category
-          <select name="category" value={form.category} onChange={handleChange} {...fieldProps('category')} required>
+          {entryPage ? 'Development area' : 'Category'}
+          <select name="category" aria-label="Category" value={form.category} onChange={handleChange} {...fieldProps('category')} required>
             <option value="">Select a category</option>
             {categories.map(category => <option key={category} value={category}>{category}</option>)}
           </select>
         </label>
         {fieldError('category')}
         <label>
-          Due date
-          <input type="date" name="due_date" value={form.due_date} onChange={handleChange} {...fieldProps('due_date')} required />
+          {entryPage ? 'Due date' : 'Date'}
+          <input type="date" name="due_date" aria-label="Due date" value={form.due_date} onChange={handleChange} {...fieldProps('due_date')} required />
         </label>
         {fieldError('due_date')}
       </fieldset>
-      <small>Initial status: Not Started</small>
+      {children}
+      <small className="srs-initial-status">Initial status: Not Started</small>
       {loading && <p role="status">Loading categories...</p>}
       {categoryError && <>
         <p className="form-error" role="alert">{categoryError}</p>
@@ -177,8 +193,9 @@ function TaskForm({ childId, token, onCreated }) {
       {success && <p className="form-success" role="status">{success}</p>}
       <button type="submit" className="primary-button"
         disabled={saving || loading || !!categoryError}>
-        {saving ? 'Assigning...' : 'Assign Task'}
+        {saving ? 'Assigning...' : submitLabel}
       </button>
+      {onCancel && <button type="button" className="secondary-button" disabled={saving} onClick={onCancel}>Cancel</button>}
     </form>
   )
 }

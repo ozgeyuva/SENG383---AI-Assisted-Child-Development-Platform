@@ -85,8 +85,7 @@ test('opens a linked child’s tasks and reloads the list after assigning a task
     switch (url) {
       case '/api/specialists/me/children': data = { children }; break
       case '/api/tasks/categories': data = { categories: ['Academic'] }; break
-      case '/api/tasks?childId=10': data = { tasks: [] }; break
-      case '/api/tasks?childId=11': data = { tasks: savedTask ? [savedTask] : [] }; break
+      case '/api/tasks/assigned': data = { tasks: savedTask ? [savedTask] : [] }; break
       case '/api/tasks':
         savedTask = { ...JSON.parse(options.body), id: 1, status: 'Not Started' }
         data = { task: savedTask }
@@ -100,11 +99,11 @@ test('opens a linked child’s tasks and reloads the list after assigning a task
   render(<SpecialistDashboard user={specialist} token="test-only-token" />)
 
   await user.click(await screen.findByRole('button', { name: 'Open tasks for Deniz Demo' }))
-  await screen.findByText(/^No tasks assigned yet/)
+  await screen.findByRole('option', { name: 'Academic' })
   const taskForm = () => within(screen.getByRole('form', { name: 'Assign a new task' }))
   await user.type(taskForm().getByLabelText('Title'), 'Deniz draft')
 
-  await user.click(screen.getByRole('button', { name: 'Open tasks for Ece Demo' }))
+  await user.selectOptions(screen.getByLabelText('Assign to child'), '11')
   await screen.findByRole('option', { name: 'Academic' })
   expect(taskForm().getByLabelText('Title')).toHaveValue('')
   await user.type(taskForm().getByLabelText('Title'), 'Practice reading')
@@ -117,5 +116,5 @@ test('opens a linked child’s tasks and reloads the list after assigning a task
   const [, assignment] = fetchMock.mock.calls.find(([url]) => url === '/api/tasks')
   expect(assignment.headers.Authorization).toBe('Bearer test-only-token')
   expect(JSON.parse(assignment.body)).toMatchObject({ child_id: 11, title: 'Practice reading' })
-  expect(fetchMock.mock.calls.filter(([url]) => url === '/api/tasks?childId=11')).toHaveLength(2)
+  expect(fetchMock.mock.calls.filter(([url]) => url === '/api/tasks/assigned')).toHaveLength(2)
 })
