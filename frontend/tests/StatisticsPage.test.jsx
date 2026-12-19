@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import '@testing-library/jest-dom/vitest'
 import StatisticsPage from '../src/StatisticsPage'
@@ -64,6 +64,54 @@ test('no selection sends no statistics request', () => {
   render(<StatisticsPage child={null} token="token" />)
   expect(screen.getByText('Select a child to view statistics.')).toBeInTheDocument()
   expect(fetch).not.toHaveBeenCalled()
+})
+
+test('a stalled request times out with retry and aborts on unmount', async () => {
+  vi.useFakeTimers()
+  const fetch = vi.fn((_url, { signal }) => new Promise((_resolve, reject) => {
+    signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+  }))
+  vi.stubGlobal('fetch', fetch)
+  const view = render(<StatisticsPage child={child} token="token" />)
+  await act(async () => { await vi.advanceTimersByTimeAsync(20000) })
+  expect(screen.getByRole('alert')).toHaveTextContent('Could not load statistics.')
+  expect(fetch.mock.calls[0][1].signal.aborted).toBe(true)
+  view.unmount()
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+test.each([
+  [3, 2, 67, '67%'], [8, 1, 13, '13%'], [2, 0, 0, '0%'], [2, 2, 100, '100%'], [0, 0, null, 'N/A'],
+])('renders the API rounded percentage and counts (%i/%i)', async (totalTasks, completedTasks, completionRate, expected) => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(summary(child.id, week, { totalTasks, completedTasks, completionRate }))))
+  render(<StatisticsPage child={child} token="token" />)
+  const card = screen.getByRole('region', { name: 'Task Completion' })
+  expect(await within(card).findByText(expected, { exact: true })).toBeInTheDocument()
+  expect(within(card).getByText(completedTasks + ' / ' + totalTasks + ' tasks completed')).toBeInTheDocument()
+  expect(card.querySelector('.statistics-mini-ring')).toHaveStyle({ '--completion': (completionRate ?? 0) + '%' })
+})
+
+test.each([
+  { completionRate: 66.67 }, { completionRate: 101 }, { completionRate: null },
+  { totalTasks: -1 }, { completedTasks: 4 }, { totalTasks: 0, completedTasks: 0, completionRate: 0 },
+])('rejects malformed metrics without showing a misleading percentage: %j', async fields => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(summary(child.id, week, fields))))
+  render(<StatisticsPage child={child} token="token" />)
+  await screen.findByRole('alert')
+  expect(within(screen.getByRole('region', { name: 'Task Completion' })).getByText('—')).toBeInTheDocument()
+})
+
+test('clears the displayed percentage during a new request, including when the new week is denied', async () => {
+  let finish
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(ok(summary()))
+    .mockImplementationOnce(() => new Promise(resolve => { finish = resolve })))
+  render(<StatisticsPage child={child} token="token" />)
+  await screen.findByText('67%')
+  await userEvent.click(screen.getByRole('button', { name: 'Next statistics week' }))
+  expect(screen.queryByText('67%')).not.toBeInTheDocument()
+  finish({ ok: false, json: async () => ({ error: 'Access denied' }) })
+  await screen.findByRole('alert')
+  expect(screen.queryByText('67%')).not.toBeInTheDocument()
 })
 
 test.each(['parent', 'specialist'])('%s navigation uses the existing authorized child selection', async role => {

@@ -1,7 +1,7 @@
 .statistics-page { color:#0d1735; font:14px/1.5 Lato,Arial,sans-serif; min-width:0; }
-.statistics-heading { position:relative; display:flex; justify-content:space-between; gap:20px; align-items:flex-start; margin-bottom:16px; }
+.statistics-heading { position:relative; margin-bottom:16px; }
 .statistics-heading small { color:#4c5e7c; font-size:13px; }
-.statistics-page .statistics-heading h1 { font:700 30px/1.2 Lato,Arial,sans-serif; letter-spacing:-.6px; margin:4px 0; color:#0d1735; }
+.statistics-page .statistics-heading h1 { font:700 30px/1.1 Lato,Arial,sans-serif; letter-spacing:-.6px; margin:0 0 2px; color:#0d1735; }
 .statistics-heading p { margin:0; color:#4c5e7c; font-size:14px; }
 .statistics-toolbar { display:flex; align-items:center; gap:10px; flex-shrink:0; }
 .statistics-week-control { display:flex; align-items:center; border:1px solid #e3e8e6; border-radius:9px; background:white; padding:3px; height:36px; }
@@ -20,9 +20,10 @@
 .statistics-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
 .statistics-metric { position:relative; min-width:0; min-height:110px; padding:16px; border:1px solid #e3e8e6; border-radius:12px; background:white; }
 .statistics-metric > span:first-child { display:block; color:#4c5e7c; font-size:12px; margin-right:35px; }
-.statistics-metric > strong { display:block; font-size:27px; line-height:1.2; margin:10px 0 7px; }
+.statistics-metric > strong { display:block; font-size:27px; line-height:1.2; margin:8px 0 6px; }
 .statistics-metric > small { display:block; color:#7687a4; font-size:11px; }
-.statistics-mini-ring { position:absolute; top:20px; right:16px; width:44px; height:44px; border:6px solid #e3eae7; border-radius:50%; }
+.statistics-mini-ring { position:absolute; top:20px; right:16px; width:44px; height:44px; border-radius:50%; background:conic-gradient(#268779 var(--completion,0%),#e3eae7 0); }
+.statistics-mini-ring::after { content:''; position:absolute; inset:6px; border-radius:50%; background:white; }
 .statistics-metric-icon { position:absolute; top:20px; right:16px; color:#268779; }
 .statistics-dots { position:absolute; top:23px; right:16px; width:38px; height:38px; border:4px dotted #dce3df; border-radius:50%; border-bottom-color:#ffb84d; }
 .statistics-dots.unstarted { border-bottom-color:#ff9e99; }
@@ -32,6 +33,7 @@
 .statistics-unavailable { display:grid; place-items:center; min-height:170px; text-align:center; color:#7687a4; font-size:12px; padding:20px; }
 .statistics-subjects .statistics-unavailable { min-height:210px; }
 .statistics-trend { grid-column:2; grid-row:1; }
+.statistics-trend h2 { font-size:16px; }
 .statistics-trend .statistics-unavailable { min-height:200px; }
 .statistics-overview,.statistics-daily { grid-column:1; }
 .statistics-overview .statistics-unavailable { min-height:170px; }
@@ -39,12 +41,16 @@
 .statistics-message { border:1px solid #e3e8e6; border-radius:10px; padding:14px 16px; color:#4c5e7c; background:white; margin:0 0 16px; }
 .statistics-message[role="alert"] { color:#a63827; }
 .statistics-message p { margin-top:0; }
-@media(min-width:861px) and (max-width:1200px) {
-  .statistics-heading { flex-wrap:wrap; }
+@media(min-width:861px) {
+  main.program-shell.parent-shell.statistics-layout,main.support-view.specialist-shell.statistics-layout { grid-template-columns:19.6% minmax(0,1fr); }
+  main.program-shell.parent-shell.statistics-layout > #program,main.support-view.specialist-shell.statistics-layout > .support-content { padding:44px 20px 44px 24px; }
+  main.program-shell.parent-shell.statistics-layout > .program-side { background:#fcfbf7; padding:16px; }
+  main.program-shell.parent-shell.statistics-layout > .program-side > img { width:100%; }
+  .statistics-toolbar { position:absolute; top:0; right:0; }
+  .statistics-heading h1 { max-width:calc(100% - 370px); }
 }
 @media(max-width:860px) {
-  .statistics-heading { flex-direction:column; }
-  .statistics-toolbar { flex-wrap:wrap; width:100%; }
+  .statistics-toolbar { flex-wrap:wrap; width:100%; margin-top:16px; }
   .statistics-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media(max-width:540px) {

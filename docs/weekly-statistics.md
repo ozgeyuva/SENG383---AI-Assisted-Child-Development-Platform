@@ -90,3 +90,22 @@ Frontend checks:
     npm.cmd test -- tests/StatisticsPage.test.jsx tests/statisticsWeek.test.js
     npm.cmd run lint
     npm.cmd run build
+
+## Completion card (KAN-175)
+
+The Task Completion card renders the integer completionRate returned by the
+weekly endpoint, with a matching teal ring and completed/total task counts.
+The browser does not independently recalculate or re-round the percentage.
+Zero percent and 100 percent remain valid; a null rate for an empty week is
+shown as N/A. Loading/error states show a neutral dash, never an old value.
+Malformed counts, non-integer/out-of-range rates and responses for another
+child/week are rejected and can be retried. Other statistics panels remain
+unpopulated until their own M7 aggregation work is complete.
+
+The synthetic browser scenarios cover owner-parent and linked-specialist
+navigation, tasks completed through a real child-code session, rounded weekly
+rates, empty weeks, selecting a different child, child-role rejection and
+desktop/mobile layout without horizontal scrolling. Captured screenshots are
+test artifacts, not application assets.
+
+    npx.cmd playwright test statistics.e2e.js --workers=1

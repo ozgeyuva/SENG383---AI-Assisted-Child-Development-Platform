@@ -17,8 +17,12 @@ export default function useWeeklyStatistics(childId, weekStart, token) {
         })
         const data = await response.json()
         const statistics = data.statistics
+        const validMetrics = Number.isSafeInteger(statistics?.totalTasks) && statistics.totalTasks >= 0 &&
+          Number.isSafeInteger(statistics?.completedTasks) && statistics.completedTasks >= 0 && statistics.completedTasks <= statistics.totalTasks &&
+          (statistics.totalTasks === 0 ? statistics.completionRate === null :
+            Number.isInteger(statistics.completionRate) && statistics.completionRate >= 0 && statistics.completionRate <= 100)
         if (!response.ok || statistics?.childId !== childId || statistics?.weekStart !== weekStart ||
-          statistics?.weekEnd !== statisticsWeek(weekStart)?.weekEnd) throw new Error('Invalid statistics response')
+          statistics?.weekEnd !== statisticsWeek(weekStart)?.weekEnd || !validMetrics) throw new Error('Invalid statistics response')
         if (active && !controller.signal.aborted) setResult({ key, statistics, error: '' })
       } catch {
         if (active) setResult({ key, statistics: null, error: 'Could not load statistics. Please try again.' })
