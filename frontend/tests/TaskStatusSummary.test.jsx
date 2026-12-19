@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import TaskStatusSummary, { StatusMetric } from '../src/TaskStatusSummary'
 import StatisticsPage from '../src/StatisticsPage'
-import { currentStatisticsWeek, statisticsWeek } from '../src/statisticsWeek'
+import { currentStatisticsWeek, statisticsWeek, statisticsDates } from '../src/statisticsWeek'
 
 const statuses = [
   { status: 'Not Started', count: 1, percentage: 33 },
@@ -11,6 +11,7 @@ const statuses = [
   { status: 'Completed', count: 1, percentage: 33 },
 ]
 const statistics = { childId: 10, ...statisticsWeek(currentStatisticsWeek()), totalTasks: 3, completedTasks: 1, completionRate: 33, statuses,
+  daily: statisticsDates(currentStatisticsWeek()).map((date, index) => ({ date, totalTasks: index === 0 ? 3 : 0, completedTasks: index === 0 ? 1 : 0, completionRate: index === 0 ? 33 : null })),
   categories: [{ category: 'Academic', totalTasks: 3, completedTasks: 1, completionRate: 33 }] }
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 

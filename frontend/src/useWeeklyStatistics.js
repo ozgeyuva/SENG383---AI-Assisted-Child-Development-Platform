@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { statisticsWeek } from './statisticsWeek'
+import { statisticsWeek, statisticsDates } from './statisticsWeek'
 
 function validMetrics(value) {
   return Number.isSafeInteger(value?.totalTasks) && value.totalTasks >= 0 &&
@@ -28,6 +28,14 @@ function validStatuses(statistics) {
     statuses.find(item => item.status === 'Completed').percentage === statistics.completionRate
 }
 
+function validDaily(statistics) {
+  const days = statistics?.daily
+  const dates = statisticsDates(statistics.weekStart)
+  return Array.isArray(days) && days.length === 7 && days.every((day, index) => day?.date === dates[index] && validMetrics(day)) &&
+    days.reduce((sum, day) => sum + day.totalTasks, 0) === statistics.totalTasks &&
+    days.reduce((sum, day) => sum + day.completedTasks, 0) === statistics.completedTasks
+}
+
 export default function useWeeklyStatistics(childId, weekStart, token) {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState(null)
@@ -45,7 +53,7 @@ export default function useWeeklyStatistics(childId, weekStart, token) {
         const data = await response.json()
         const statistics = data.statistics
         if (!response.ok || statistics?.childId !== childId || statistics?.weekStart !== weekStart ||
-          statistics?.weekEnd !== statisticsWeek(weekStart)?.weekEnd || !validMetrics(statistics) || !validCategories(statistics) || !validStatuses(statistics)) throw new Error('Invalid statistics response')
+          statistics?.weekEnd !== statisticsWeek(weekStart)?.weekEnd || !validMetrics(statistics) || !validCategories(statistics) || !validStatuses(statistics) || !validDaily(statistics)) throw new Error('Invalid statistics response')
         if (active && !controller.signal.aborted) setResult({ key, statistics, error: '' })
       } catch {
         if (active) setResult({ key, statistics: null, error: 'Could not load statistics. Please try again.' })

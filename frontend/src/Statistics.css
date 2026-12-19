@@ -67,6 +67,13 @@
 .statistics-status-dot[data-status="In Progress"] { background:#ff8a60; }
 .statistics-status-dot[data-status="Not Started"] { background:#ff9e99; }
 .statistics-daily .statistics-unavailable { min-height:125px; }
+.statistics-daily-chart { display:block; width:100%; height:auto; margin-top:8px; overflow:visible; }
+.statistics-daily-grid { stroke:#e7ecea; stroke-width:1; }
+.statistics-daily-axis { fill:#4c5e7c; font:11px Lato,Arial,sans-serif; }
+.statistics-daily-line { fill:none; stroke:#268779; stroke-width:1.8; stroke-linejoin:round; }
+.statistics-daily-area { fill:#268779; opacity:.05; }
+.statistics-daily-point { fill:#268779; }
+.statistics-daily-note { color:#7687a4; font-size:11px; margin:4px 0 0; }
 .statistics-message { border:1px solid #e3e8e6; border-radius:10px; padding:14px 16px; color:#4c5e7c; background:white; margin:0 0 16px; }
 .statistics-message[role="alert"] { color:#a63827; }
 .statistics-message p { margin-top:0; }

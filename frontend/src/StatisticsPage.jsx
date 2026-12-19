@@ -4,6 +4,7 @@ import useWeeklyStatistics from './useWeeklyStatistics'
 import WeeklyCompletionCard from './WeeklyCompletionCard'
 import CategoryCompletion from './CategoryCompletion'
 import TaskStatusSummary, { StatusMetric } from './TaskStatusSummary'
+import DailyCompletionChart from './DailyCompletionChart'
 import { currentStatisticsWeek, moveStatisticsWeek, statisticsWeek, statisticsWeekLabel } from './statisticsWeek'
 import './Statistics.css'
 
@@ -52,7 +53,7 @@ export default function StatisticsPage({ child, token, childPicker }) {
         <CategoryCompletion statistics={statistics} />
         <UnavailablePanel title="Weekly Completion Trend" className="statistics-trend">No weekly trend data available.</UnavailablePanel>
         <TaskStatusSummary statistics={statistics} />
-        <UnavailablePanel title="Weekly Progress by Day" className="statistics-daily">No daily statistics available.</UnavailablePanel>
+        <DailyCompletionChart statistics={statistics} />
       </div>
     </>}
   </section>
