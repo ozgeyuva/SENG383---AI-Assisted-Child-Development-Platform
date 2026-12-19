@@ -13,4 +13,8 @@ function parseStatisticsWeek(value) {
   return { weekStart: value, weekEnd: date.toISOString().slice(0, 10) };
 }
 
-module.exports = { parseStatisticsWeek };
+function weeklyCompletionRate({ totalTasks, completedTasks }) {
+  return totalTasks === 0 ? null : Math.round(completedTasks / totalTasks * 100);
+}
+
+module.exports = { parseStatisticsWeek, weeklyCompletionRate };
