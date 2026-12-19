@@ -45,7 +45,7 @@ week with no completed tasks returns 0; an empty week returns null, for the
 future UI to display N/A. This avoids division by zero without pretending an
 empty week is zero percent. Existing task creation/Start/Complete updates are
 reflected in the next request; completion timestamps do not select the week.
-Status/daily/trend/monthly fields remain separate increments.
+Daily/trend/monthly fields remain separate increments.
 
 Example:
 
@@ -99,8 +99,8 @@ The browser does not independently recalculate or re-round the percentage.
 Zero percent and 100 percent remain valid; a null rate for an empty week is
 shown as N/A. Loading/error states show a neutral dash, never an old value.
 Malformed counts, non-integer/out-of-range rates and responses for another
-child/week are rejected and can be retried. Status distribution, daily and
-weekly trend panels remain unpopulated until their M7 aggregation work is complete.
+child/week are rejected and can be retried. Daily and weekly trend panels
+remain unpopulated until their M7 aggregation work is complete.
 
 The synthetic browser scenarios cover owner-parent and linked-specialist
 navigation, tasks completed through a real child-code session, rounded weekly
@@ -172,7 +172,7 @@ statistics.statuses always contains Not Started, In Progress and Completed
 entries, each with { status, count, percentage }. Counts come from existing
 tasks due in the same selected week, across all assigners of the accessible
 child. The protected transaction reads weekly, category and status metrics in
-one snapshot. A missing status in a non-empty week returns 0/0%; an empty week
+one snapshot. A missing status in a non-empty week returns count 0 and 0%; an empty week
 returns count 0 with percentage null for each status. Percentages round to
 whole integers independently and can sum to 99 or 101; exact counts always
 sum to totalTasks. No status is changed to force a rounded sum of 100.
@@ -180,3 +180,18 @@ The Completed count matches completedTasks. Existing child transitions are
 reflected by the next request. No table, index, dependency or endpoint is added.
 
     npm.cmd test -- --runTestsByPath tests/statistics.statuses.test.js
+
+## Status summary screen (KAN-183)
+
+The In Progress and Not Started summary cards now display their current count
+and percentage. The SRS Tasks Overview panel contains a three-color donut,
+total task count and legend rows for Completed, In Progress and Not Started.
+The legend displays the server's rounded percentages; donut segments use exact
+count/total proportions so independent rounding cannot leave a spurious gap.
+Empty weeks show a neutral ring, total 0, status counts 0 and N/A percentages.
+Loading/error states retain dashes and hide previous data. Missing, duplicate,
+unknown or inconsistent status distributions produce retry, not a misleading
+chart. Previous-week deltas remain KAN-189/190 and are not fabricated.
+
+    npm.cmd test -- tests/TaskStatusSummary.test.jsx tests/CategoryCompletion.test.jsx
+    npx.cmd playwright test statistics.e2e.js --workers=1

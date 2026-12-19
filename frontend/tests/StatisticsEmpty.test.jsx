@@ -10,9 +10,10 @@ const week = currentStatisticsWeek()
 const metric = (category, totalTasks, completedTasks, completionRate) => ({ category, totalTasks, completedTasks, completionRate })
 const mixed = () => ({ childId: 10, ...statisticsWeek(week), totalTasks: 4, completedTasks: 2, completionRate: 50, categories: [
   metric('Academic', 2, 1, 50), metric('Extracurricular', 0, 0, null), metric('Health', 1, 0, 0), metric('Language', 1, 1, 100),
-] })
+] , statuses: [{ status: 'Not Started', count: 1, percentage: 25 }, { status: 'In Progress', count: 1, percentage: 25 }, { status: 'Completed', count: 2, percentage: 50 }] })
 const empty = () => ({ ...mixed(), totalTasks: 0, completedTasks: 0, completionRate: null,
-  categories: mixed().categories.map(item => metric(item.category, 0, 0, null)) })
+  categories: mixed().categories.map(item => metric(item.category, 0, 0, null)),
+  statuses: mixed().statuses.map(item => ({ ...item, count: 0, percentage: null })) })
 const ok = statistics => ({ ok: true, json: async () => ({ statistics }) })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 

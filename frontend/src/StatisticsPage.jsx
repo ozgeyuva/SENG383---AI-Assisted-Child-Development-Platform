@@ -3,6 +3,7 @@ import TaskIcon from './TaskIcon'
 import useWeeklyStatistics from './useWeeklyStatistics'
 import WeeklyCompletionCard from './WeeklyCompletionCard'
 import CategoryCompletion from './CategoryCompletion'
+import TaskStatusSummary, { StatusMetric } from './TaskStatusSummary'
 import { currentStatisticsWeek, moveStatisticsWeek, statisticsWeek, statisticsWeekLabel } from './statisticsWeek'
 import './Statistics.css'
 
@@ -44,13 +45,13 @@ export default function StatisticsPage({ child, token, childPicker }) {
       <div className="statistics-summary" aria-busy={loading}>
         <WeeklyCompletionCard statistics={statistics} />
         <section className="statistics-metric" aria-label="Completed Tasks"><span>Completed Tasks</span><strong>{statistics?.completedTasks ?? '—'}</strong><small>Tasks due this week</small><span className="statistics-metric-icon"><TaskIcon name="chart" size={28} /></span></section>
-        <section className="statistics-metric" aria-label="In Progress"><span>In Progress</span><strong>—</strong><small>No data available.</small><span className="statistics-dots" aria-hidden="true" /></section>
-        <section className="statistics-metric" aria-label="Not Started"><span>Not Started</span><strong>—</strong><small>No data available.</small><span className="statistics-dots unstarted" aria-hidden="true" /></section>
+        <StatusMetric statistics={statistics} status="In Progress" />
+        <StatusMetric statistics={statistics} status="Not Started" />
       </div>
       <div className="statistics-panels">
         <CategoryCompletion statistics={statistics} />
         <UnavailablePanel title="Weekly Completion Trend" className="statistics-trend">No weekly trend data available.</UnavailablePanel>
-        <UnavailablePanel title="Tasks Overview" className="statistics-overview">No status breakdown available.</UnavailablePanel>
+        <TaskStatusSummary statistics={statistics} />
         <UnavailablePanel title="Weekly Progress by Day" className="statistics-daily">No daily statistics available.</UnavailablePanel>
       </div>
     </>}
