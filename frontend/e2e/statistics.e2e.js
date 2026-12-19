@@ -1,18 +1,8 @@
-import { randomUUID } from 'node:crypto'
 import { test, expect } from '@playwright/test'
+import { account, headers, password } from './helpers/statistics-fixtures.js'
 
-const password = 'Demo1234!'
 const weekStart = '2026-12-14'
-const headers = user => ({ Authorization: 'Bearer ' + user.token })
 test.setTimeout(60000)
-async function account(request, role) {
-  const email = 'statistics-' + randomUUID() + '@example.test'
-  const created = await request.post('/api/auth/register', { data: { first_name: 'Statistics', last_name: 'Test', email, password, role } })
-  expect(created.status()).toBe(201)
-  const login = await request.post('/api/auth/login', { data: { email, password } })
-  expect(login.status()).toBe(200)
-  return { email, ...(await login.json()) }
-}
 
 for (const role of ['parent', 'specialist']) {
   test(role + ' selects a child and week and sees persisted rounded completion', async ({ page, request }, testInfo) => {

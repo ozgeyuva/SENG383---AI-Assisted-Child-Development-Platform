@@ -195,3 +195,10 @@ chart. Previous-week deltas remain KAN-189/190 and are not fabricated.
 
     npm.cmd test -- tests/TaskStatusSummary.test.jsx tests/CategoryCompletion.test.jsx
     npx.cmd playwright test statistics.e2e.js --workers=1
+
+## End-to-end acceptance (KAN-178)
+
+Run npm.cmd run test:e2e:statistics from frontend for both statistics browser
+files. The full existing CI Playwright run discovers them automatically.
+See [statistics acceptance](statistics-acceptance.md) for the scenario matrix,
+fixed synthetic data, setup, access/revocation coverage and report locations.
