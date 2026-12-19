@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import useRefreshingTasks from './useRefreshingTasks'
+import completionTime from './taskCompletionTime'
 import TaskForm from './TaskForm'
 import TaskIcon from './TaskIcon'
 import './Tasks.css'
@@ -19,10 +21,6 @@ export default function AssignedTasks({
   newEntry = false,
   onPageChange,
 }) {
-  const [tasks, setTasks] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [version, setVersion] = useState(0)
   const [query, setQuery] = useState('')
   const [childFilter, setChildFilter] = useState(
     initialChildId ? String(initialChildId) : '',
@@ -33,50 +31,25 @@ export default function AssignedTasks({
   const [formChildId, setFormChildId] = useState(
     initialChildId ? String(initialChildId) : String(children[0]?.id || ''),
   )
-  const [detail, setDetail] = useState(null)
+  const [detailId, setDetailId] = useState(null)
 
   useEffect(() => {
     onPageChange?.(formOpen ? 'New Entry' : 'Assigned Tasks')
   }, [formOpen, onPageChange])
 
-  useEffect(() => {
-    const controller = new AbortController()
-    async function load() {
-      try {
-        const groups = await Promise.all(
-          children.map(async (child) => {
-            const response = await fetch(`/api/tasks?childId=${child.id}`, {
-              headers: { Authorization: `Bearer ${token}` },
-              signal: controller.signal,
-            })
-            const data = await response.json()
-            if (!response.ok || !Array.isArray(data.tasks))
-              throw new Error(data.error || 'Could not load tasks.')
-            return data.tasks.map((task) => ({ ...task, child }))
-          }),
-        )
-        if (!controller.signal.aborted) {
-          setTasks(groups.flat())
-          setLoading(false)
-          setError('')
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          setTasks([])
-          setError(error.message || 'Could not load tasks.')
-          setLoading(false)
-        }
-      }
-    }
-    load()
-    return () => controller.abort()
-  }, [children, token, version])
-
-  function reload() {
-    setLoading(true)
-    setError('')
-    setVersion((previous) => previous + 1)
-  }
+  const load = useCallback(async signal => {
+    const groups = await Promise.all(children.map(async child => {
+      const response = await fetch('/api/tasks?childId=' + child.id, {
+        headers: { Authorization: 'Bearer ' + token }, signal, cache: 'no-store',
+      })
+      const data = await response.json()
+      if (!response.ok || !Array.isArray(data.tasks)) throw new Error(data.error || 'Could not load tasks.')
+      return data.tasks.map(task => ({ ...task, child }))
+    }))
+    return groups.flat()
+  }, [children, token])
+  const { tasks, loading, error, retry: reload } = useRefreshingTasks(load)
+  const detail = tasks.find(task => task.id === detailId) || null
   const visible = tasks
     .filter(
       (task) =>
@@ -100,7 +73,7 @@ export default function AssignedTasks({
           <h1>Task Program</h1>
           <p>Review the task, its instructions, and each child’s progress.</p>
         </header>
-        <button className="srs-text-button" onClick={() => setDetail(null)}>
+        <button className="srs-text-button" onClick={() => setDetailId(null)}>
           ‹ Back to Assigned Tasks
         </button>
         <section className="srs-card srs-detail-title">
@@ -181,7 +154,7 @@ export default function AssignedTasks({
               {detail.completed_at && (
                 <>
                   <b>Task completed</b>
-                  <p>{dateText(detail.completed_at)}</p>
+                  <p>{completionTime(detail.completed_at)}</p>
                 </>
               )}
             </section>
@@ -367,7 +340,7 @@ export default function AssignedTasks({
                 <li key={`${task.child.id}-${task.id}`}>
                   <button
                     className="srs-assigned-row"
-                    onClick={() => setDetail(task)}
+                    onClick={() => setDetailId(task.id)}
                   >
                     <span>
                       <h3>{task.title}</h3>

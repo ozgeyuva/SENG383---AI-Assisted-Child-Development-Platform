@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import useTaskData from './useTaskData'
 import TaskIcon from './TaskIcon'
+import completionTime from './taskCompletionTime'
 
 const statusClasses = {
   'Not Started': 'task-not-started',
@@ -14,7 +15,7 @@ function formatDate(value) {
   })
 }
 
-function TaskList({ childId, token, tasks: suppliedTasks }) {
+function TaskList({ childId, token, tasks: suppliedTasks, emptyMessage }) {
   const loaded = useTaskData(childId, token, 0, suppliedTasks === undefined)
   const tasks = suppliedTasks ?? loaded.tasks
   const loading = suppliedTasks === undefined && loaded.loading
@@ -26,7 +27,7 @@ function TaskList({ childId, token, tasks: suppliedTasks }) {
     <p className="form-error" role="alert">{error}</p>
     <button type="button" className="secondary-button" onClick={loaded.retry}>Retry Tasks</button>
   </div>
-  if (!tasks.length) return <p>No tasks assigned yet. Use the form to assign the first task.</p>
+  if (!tasks.length) return <p>{emptyMessage || 'No tasks assigned yet. Use the form to assign the first task.'}</p>
 
   const visible = tasks.filter(task => filter === 'All' || task.status === filter)
   const groups = Object.groupBy(visible, task => task.due_date)
@@ -55,7 +56,12 @@ function TaskList({ childId, token, tasks: suppliedTasks }) {
                 <div className="task-row-heading"><h4>{task.title}</h4><span className="task-category" data-category={task.category}>{task.category}</span></div>
                 <p className="task-description">{task.description}</p>
               </div>
-              <div className="srs-task-meta"><span className={`task-badge ${statusClasses[task.status] || ''}`}>{task.status}</span></div>
+              <div className="srs-task-meta">
+                <span className={`task-badge ${statusClasses[task.status] || ''}`}>{task.status}</span>
+                {task.status === 'Completed' && task.completed_at && (
+                  <small className="task-completion-time">Completed {completionTime(task.completed_at)}</small>
+                )}
+              </div>
             </li>)}
           </ul>
         </section>
