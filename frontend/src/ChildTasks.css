@@ -34,6 +34,8 @@
 .child-task-complete,.child-task-done { display:flex; justify-content:center; align-items:center; gap:6px; flex-shrink:0; width:162px; border:0; border-radius:9px; padding:11px 14px; font:700 14px Lato,Arial,sans-serif; }
 .child-task-complete { background:#268779; color:white; }
 .child-task-complete:disabled { opacity:.6; }
+.child-task-actions { display:grid; gap:8px; flex-shrink:0; }
+.child-task-start { background:white; color:#268779; border:1px solid #268779; }
 .child-task-done { background:white; color:#268779; }
 .child-task-week { margin-top:36px; }
 .child-task-week > header { display:flex; align-items:center; justify-content:space-between; gap:16px; }
@@ -57,7 +59,8 @@
   .child-task-intro { align-items:flex-start; flex-wrap:wrap; }
   .child-task-today { min-width:180px; }
   .child-task-cards > li { flex-wrap:wrap; padding:16px; }
-  .child-task-complete,.child-task-done { margin-left:60px; width:calc(100% - 60px); }
+  .child-task-actions,.child-task-done { margin-left:60px; width:calc(100% - 60px); }
+  .child-task-actions .child-task-complete { width:100%; }
   .child-week-days { gap:5px; }
   .child-week-days button { padding:8px 2px; }
   .child-task-week > header { flex-wrap:wrap; }

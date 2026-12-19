@@ -15,6 +15,66 @@ const task = (id = 1, fields = {}) => ({
 const ok = data => ({ ok: true, json: async () => data })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
+test('start waits for confirmation, prevents duplicate actions and preserves completion progress', async () => {
+  let finish
+  const fetchMock = vi.fn().mockResolvedValueOnce(ok({ tasks: [task(), task(2, { title: 'Draw' })] }))
+    .mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    .mockResolvedValueOnce(ok({ task: task(1, { status: 'Completed', completed_at: '2026-12-18 09:00:00' }) }))
+  vi.stubGlobal('fetch', fetchMock)
+  render(<ChildMyTasks user={user} token="child-token" />)
+  const start = await screen.findByRole('button', { name: 'Start task — Read aloud' })
+  await userEvent.dblClick(start)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(start).toBeDisabled()
+  expect(start).toHaveTextContent('Starting...')
+  expect(screen.getByRole('button', { name: 'I did it! — Read aloud' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Start task — Draw' })).toBeDisabled()
+  expect(screen.queryByText('In Progress', { exact: true })).not.toBeInTheDocument()
+  expect(fetchMock.mock.calls[1]).toEqual(['/api/tasks/1/start', expect.objectContaining({
+    method: 'PATCH', headers: { Authorization: 'Bearer child-token' },
+  })])
+  finish(ok({ task: task(1, { status: 'In Progress' }) }))
+  expect(await screen.findByText('In Progress', { exact: true })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Start task — Read aloud' })).not.toBeInTheDocument()
+  expect(screen.getByText('You completed 0 tasks!')).toBeInTheDocument()
+  expect(screen.getByText('Read aloud started. You can do it!')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'I did it! — Read aloud' }))
+  expect(await screen.findByText('Completed', { exact: true })).toBeInTheDocument()
+  expect(screen.getByText('You completed 1 task!')).toBeInTheDocument()
+})
+
+test.each([
+  ['access denied', () => Promise.resolve({ ok: false, json: async () => ({ error: 'Access denied' }) })],
+  ['conflict', () => Promise.resolve({ ok: false, json: async () => ({ error: 'Completed tasks cannot be started again.' }) })],
+  ['network failure', () => Promise.reject(new Error('Offline'))],
+  ['invalid JSON', () => Promise.resolve({ ok: true, json: async () => { throw new Error('Invalid JSON') } })],
+  ['wrong task', () => Promise.resolve(ok({ task: task(2, { status: 'In Progress' }) }))],
+  ['wrong status', () => Promise.resolve(ok({ task: task() }))],
+])('failed start (%s) preserves the card and allows retry', async (_label, response) => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(ok({ tasks: [task()] }))
+    .mockImplementationOnce(response).mockResolvedValueOnce(ok({ task: task(1, { status: 'In Progress' }) })))
+  render(<ChildMyTasks user={user} token="child-token" />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Start task — Read aloud' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not start this task. Please try again.')
+  expect(screen.queryByText('In Progress', { exact: true })).not.toBeInTheDocument()
+  const start = screen.getByRole('button', { name: 'Start task — Read aloud' })
+  expect(start).toBeEnabled()
+  await userEvent.click(start)
+  expect(await screen.findByText('In Progress', { exact: true })).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('in-progress and completed cards never offer Start task', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ tasks: [
+    task(1, { status: 'In Progress' }), task(2, { title: 'Draw', status: 'Completed' }),
+  ] })))
+  render(<ChildMyTasks user={user} token="child-token" />)
+  await screen.findByText('In Progress', { exact: true })
+  expect(screen.queryByRole('button', { name: /Start task/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'I did it! — Read aloud' })).toBeEnabled()
+  expect(screen.queryByRole('button', { name: 'I did it! — Draw' })).not.toBeInTheDocument()
+})
+
 test('loads own tasks and updates the completed card and progress only after server confirmation', async () => {
   let finish
   const fetchMock = vi.fn().mockResolvedValueOnce(ok({ tasks: [task()] }))
