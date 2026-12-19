@@ -19,7 +19,8 @@ function createDatabase(filename = ':memory:') {
       '008_create_document_specialist_permissions.sql',
       '009_create_observations.sql',
       '010_create_document_sharing_settings.sql',
-      '011_create_child_login_codes.sql'
+      '011_create_child_login_codes.sql',
+      '012_create_ai_suggestion_dismissals.sql'
     ];
 
     db.transaction(() => {
