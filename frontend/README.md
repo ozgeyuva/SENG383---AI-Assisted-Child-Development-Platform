@@ -85,7 +85,7 @@ Run `npm run test:e2e:statistics` to verify weekly/category statistics through
 real parent, linked-specialist and code-login child sessions. Tests include
 week boundaries, rounded rates, N/A versus zero percent, child isolation and
 specialist unlink/relink. The standard CI `npx playwright test` command already
-includes both statistics files. See [the acceptance matrix](../docs/statistics-acceptance.md)
+includes the statistics files, including daily-chart checks. See [the acceptance matrix](../docs/statistics-acceptance.md)
 for setup, deterministic fixtures and report locations.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

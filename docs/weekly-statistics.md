@@ -45,7 +45,7 @@ week with no completed tasks returns 0; an empty week returns null, for the
 future UI to display N/A. This avoids division by zero without pretending an
 empty week is zero percent. Existing task creation/Start/Complete updates are
 reflected in the next request; completion timestamps do not select the week.
-Daily/trend/monthly fields remain separate increments.
+Trend/monthly fields remain separate increments.
 
 Example:
 
@@ -99,8 +99,8 @@ The browser does not independently recalculate or re-round the percentage.
 Zero percent and 100 percent remain valid; a null rate for an empty week is
 shown as N/A. Loading/error states show a neutral dash, never an old value.
 Malformed counts, non-integer/out-of-range rates and responses for another
-child/week are rejected and can be retried. Daily and weekly trend panels
-remain unpopulated until their M7 aggregation work is complete.
+child/week are rejected and can be retried. The weekly trend panel remains
+unpopulated until its M7 aggregation work is complete.
 
 The synthetic browser scenarios cover owner-parent and linked-specialist
 navigation, tasks completed through a real child-code session, rounded weekly
@@ -198,7 +198,7 @@ chart. Previous-week deltas remain KAN-189/190 and are not fabricated.
 
 ## End-to-end acceptance (KAN-178)
 
-Run npm.cmd run test:e2e:statistics from frontend for both statistics browser
+Run npm.cmd run test:e2e:statistics from frontend for the statistics browser
 files. The full existing CI Playwright run discovers them automatically.
 See [statistics acceptance](statistics-acceptance.md) for the scenario matrix,
 fixed synthetic data, setup, access/revocation coverage and report locations.
@@ -219,3 +219,22 @@ all assigners for the accessible child. No new endpoint, table, index or
 dependency is added. Restart the backend after updating.
 
     npm.cmd test -- --runTestsByPath tests/statistics.daily.test.js
+
+## Daily chart (KAN-185)
+
+Weekly Progress by Day now uses the SRS teal line, points, subtle area fill,
+0–100% axis and seven weekday/date labels. Empty days display N/A and break
+the line, rather than being plotted as 0% or bridged by interpolation. A day
+with tasks but no completions has a real 0% point. Tooltips and an accessible
+text list provide each date's completed/total counts and percentage. Empty
+weeks keep the seven dates with no fabricated points. Loading/errors remove
+the prior chart. No chart library or dependency is added.
+
+The frontend requires seven ordered dates for the selected week, valid metrics
+and daily counts that sum to weekly totals. Malformed/inconsistent responses
+use the existing retry state. The existing child/week/session guards apply.
+Parent and specialist browser tests check API values, line gaps, rounded rates,
+empty-week navigation, revoked access, desktop/mobile screenshots and layout.
+
+    npm.cmd test -- tests/DailyCompletionChart.test.jsx
+    npm.cmd run test:e2e:statistics

@@ -14,6 +14,7 @@ used. Existing Jest/Supertest and Vitest checks support the browser scenarios.
 | Child actions and mixed categories | Two real child UI completions and one Start; Monday/Sunday included, adjacent weeks and another child's task excluded. Parent and specialist see 2/4 = 50%, Academic 1/2 = 50%, Health 1/1 = 100%, Extracurricular 0/1 = 0%, and status counts 2/1/1. |
 | Year boundary and rounding | Week 2025-12-29–2026-01-04 includes both endpoints. Health 1/8 rounds to 13%; adjacent completed tasks cannot inflate the rate. Empty categories/weeks retain N/A. |
 | Negative access and revocation | Missing/bad session: 401; another parent, unlinked specialist or child role: 403 with no statistics. Foreign/nonexistent child responses match. Invalid/repeated week selections: 400. Unlink clears old specialist UI metrics; denial is not N/A; relink permits a new read. |
+| Daily chart (KAN-185/186) | Parent and specialist read seven API dates. Check adjacent plotted points, gaps for no-task days, real 0% and rounded 13% points, per-day totals, empty-week navigation and responsive screenshots. |
 
 The first two scenarios live in frontend/e2e/statistics.e2e.js. The remaining
 three are in frontend/e2e/statistics-acceptance.e2e.js. Shared helpers under
@@ -22,6 +23,9 @@ Random account emails only provide isolation; task dates, counts and expected
 percentages are fixed. The child-action scenario fixes the browser's Date to
 the fixture week without freezing timers or changing server responses/time.
 Creation/completion timestamps do not select the due week.
+
+KAN-185 adds two role-specific daily-chart scenarios in
+frontend/e2e/statistics-daily.e2e.js. The statistics script runs all three files.
 
 Expected counts and rates are explicit assertions, not recomputed using the
 production aggregation function. Statistics reads after the negative cases
@@ -54,7 +58,7 @@ No .env changes, real credentials or manually edited database are required.
 
 .github/workflows/node.js.yml already runs all *.e2e.js files using npx
 playwright test after backend/frontend coverage, lint and build jobs succeed.
-Both statistics files are discovered automatically, including on PRs targeting
+Statistics files are discovered automatically, including on PRs targeting
 develop. No separate duplicated statistics run is needed in the workflow.
 Existing coverage gates remain at least 40% branch coverage for v0.2.
 

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import '@testing-library/jest-dom/vitest'
 import StatisticsPage from '../src/StatisticsPage'
 import App from '../src/App'
-import { currentStatisticsWeek, statisticsWeek } from '../src/statisticsWeek'
+import { currentStatisticsWeek, statisticsWeek, statisticsDates } from '../src/statisticsWeek'
 
 const child = { id: 10, first_name: 'Theo', last_name: 'Smith', grade: '4' }
 const other = { id: 11, first_name: 'Emma', last_name: 'Johnson', grade: '3' }
@@ -12,7 +12,10 @@ const week = currentStatisticsWeek()
 const ok = statistics => ({ ok: true, json: async () => ({ statistics }) })
 const summary = (childId = child.id, weekStart = week, fields = {}) => {
   const statistics = { childId, ...statisticsWeek(weekStart), totalTasks: 3, completedTasks: 2, completionRate: 67, ...fields }
-  return { ...statistics, statuses: fields.statuses ?? [
+  return { ...statistics, daily: fields.daily ?? statisticsDates(weekStart).map((date, index) => ({ date,
+    totalTasks: index === 0 ? statistics.totalTasks : 0, completedTasks: index === 0 ? statistics.completedTasks : 0,
+    completionRate: index === 0 ? statistics.completionRate : null,
+  })), statuses: fields.statuses ?? [
     { status: 'Not Started', count: statistics.totalTasks - statistics.completedTasks, percentage: statistics.totalTasks ? Math.round((statistics.totalTasks - statistics.completedTasks) / statistics.totalTasks * 100) : null },
     { status: 'In Progress', count: 0, percentage: statistics.totalTasks ? 0 : null },
     { status: 'Completed', count: statistics.completedTasks, percentage: statistics.completionRate },
