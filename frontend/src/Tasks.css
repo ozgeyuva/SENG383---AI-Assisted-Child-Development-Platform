@@ -735,8 +735,10 @@
 .srs-search input {
   width: 100%;
   padding-left: 40px;
+  padding-right: 38px;
   color: #546988;
 }
+.srs-clear-search { position:absolute; right:10px; border:0; background:transparent; color:#546988; padding:4px 8px; font-size:20px; }
 .srs-assigned-summary {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

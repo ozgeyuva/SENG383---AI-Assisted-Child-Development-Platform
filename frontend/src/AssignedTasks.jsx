@@ -13,6 +13,8 @@ function dateText(value) {
   )
 }
 
+const normalizeSearch = value => value.normalize('NFC').toLowerCase().trim().replace(/\s+/g, ' ')
+
 export default function AssignedTasks({
   children,
   token,
@@ -38,15 +40,14 @@ export default function AssignedTasks({
   }, [formOpen, onPageChange])
 
   const load = useCallback(async signal => {
-    const groups = await Promise.all(children.map(async child => {
-      const response = await fetch('/api/tasks?childId=' + child.id, {
-        headers: { Authorization: 'Bearer ' + token }, signal, cache: 'no-store',
-      })
-      const data = await response.json()
-      if (!response.ok || !Array.isArray(data.tasks)) throw new Error(data.error || 'Could not load tasks.')
-      return data.tasks.map(task => ({ ...task, child }))
-    }))
-    return groups.flat()
+    const response = await fetch('/api/tasks/assigned', {
+      headers: { Authorization: 'Bearer ' + token }, signal, cache: 'no-store',
+    })
+    const data = await response.json()
+    if (!response.ok || !Array.isArray(data.tasks)) throw new Error(data.error || 'Could not load tasks.')
+    return data.tasks.map(task => ({ ...task, child: children.find(child => child.id === task.child_id) || {
+      id: task.child_id, first_name: task.child_first_name, last_name: task.child_last_name,
+    } }))
   }, [children, token])
   const { tasks, loading, error, retry: reload } = useRefreshingTasks(load)
   const detail = tasks.find(task => task.id === detailId) || null
@@ -56,9 +57,8 @@ export default function AssignedTasks({
         (!childFilter ||
           String(task.child_id || task.child.id) === childFilter) &&
         (!status || task.status === status) &&
-        `${task.title} ${task.child.first_name} ${task.child.last_name}`
-          .toLowerCase()
-          .includes(query.toLowerCase().trim()),
+        (normalizeSearch(task.title).includes(normalizeSearch(query)) ||
+          normalizeSearch(`${task.child.first_name} ${task.child.last_name}`).includes(normalizeSearch(query))),
     )
     .sort((a, b) =>
       order === 'due' ? a.due_date.localeCompare(b.due_date) : b.id - a.id,
@@ -254,9 +254,11 @@ export default function AssignedTasks({
           <input
             aria-label="Search tasks or children"
             placeholder="Search tasks or children"
+            maxLength={200}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
+          {query && <button type="button" className="srs-clear-search" aria-label="Clear task search" onClick={() => setQuery('')}>×</button>}
         </label>
         <select
           aria-label="Filter tasks by child"

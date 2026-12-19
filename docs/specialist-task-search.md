@@ -17,3 +17,18 @@ Non-string/repeated search parameters and values over 200 characters return
 403. Responses use Cache-Control: no-store.
 
 Backend verification: npm.cmd test -- --runTestsByPath tests/tasks.search.test.js
+
+KAN-131 uses /api/tasks/assigned to load the authorized list in one request.
+The existing search field filters that loaded list immediately, using the same
+title-or-name matching rules, without an API request for every keystroke.
+The existing child/status filters and sorting still apply. Clear task search
+resets only the search field. Loading, empty assignments, no matching results
+and request errors remain distinct; retry and the KAN-124 refresh are reused.
+The SRS layout and existing styles are preserved. Search is capped at 200
+characters to match the API contract. The API search parameter is also usable
+by clients that need server-side filtering.
+
+Frontend verification: npm.cmd test; npm.cmd run lint; npm.cmd run build.
+Browser verification: npx.cmd playwright test task-acceptance.e2e.js --workers=1.
+The specialist scenario covers title/name searches, no matches, clearing,
+server-side search and the existing assignment/completion flow.
