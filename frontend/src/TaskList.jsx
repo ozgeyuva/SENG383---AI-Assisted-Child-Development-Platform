@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import useTaskData from './useTaskData'
 import TaskIcon from './TaskIcon'
+import completionTime from './taskCompletionTime'
 
 const statusClasses = {
   'Not Started': 'task-not-started',
@@ -55,7 +56,12 @@ function TaskList({ childId, token, tasks: suppliedTasks }) {
                 <div className="task-row-heading"><h4>{task.title}</h4><span className="task-category" data-category={task.category}>{task.category}</span></div>
                 <p className="task-description">{task.description}</p>
               </div>
-              <div className="srs-task-meta"><span className={`task-badge ${statusClasses[task.status] || ''}`}>{task.status}</span></div>
+              <div className="srs-task-meta">
+                <span className={`task-badge ${statusClasses[task.status] || ''}`}>{task.status}</span>
+                {task.status === 'Completed' && task.completed_at && (
+                  <small className="task-completion-time">Completed {completionTime(task.completed_at)}</small>
+                )}
+              </div>
             </li>)}
           </ul>
         </section>

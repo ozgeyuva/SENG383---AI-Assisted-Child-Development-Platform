@@ -29,6 +29,31 @@ Run the backend with JWT_SECRET configured and start this frontend with
 `npm run dev`; the existing Vite proxy forwards `/api` to port 3000.
 Verify with `npm test`, `npm run build` and `npm run lint`.
 
+## Assigner task refresh (KAN-124)
+
+Parent task lists and specialist lists/details refresh on window focus, on
+returning to a visible tab, and every 15 seconds while visible. Hidden tabs
+do not start periodic requests. Only one refresh runs at a time; requests time
+out after 20 seconds, and navigation/account changes abort pending requests
+and remove listeners/timers. All task reads use fetch cache: no-store.
+
+Background refresh keeps form drafts, selected filters and the open specialist
+detail. Details are resolved from the latest task list rather than a saved task
+object. Status, counts and completion timestamps update from the API response;
+timestamps are interpreted as UTC and displayed in the browser's local time.
+Errors clear stale task records, including an open detail after revoked access,
+and expose Retry Tasks. The next visible refresh also retries automatically.
+
+The shared lifecycle is in src/useRefreshingTasks.js; parent requests continue
+through useTaskData, and specialist multi-child reads use the same lifecycle.
+No new API, websocket service, or UI layout is introduced. Merge KAN-125 before
+KAN-124 to include the task API's no-store response header as well.
+
+Checks: npm test, npm run lint, npm run build. Targeted browser acceptance:
+`npx playwright test task-refresh.e2e.js --workers=1`. This uses three separate
+synthetic parent/specialist/child sessions and verifies status refresh, saved
+completion time, preservation of a parent draft and specialist search/detail.
+
 ## Child My Tasks (KAN-122)
 
 Log in as a child using the parent's one-time code, then choose **My Tasks**.
