@@ -5,7 +5,7 @@ const { collectAccessibleRecords } = require('../ai/records');
 const { buildPrompt } = require('../ai/prompts');
 const { applyOutputRules, disclaimer } = require('../ai/safety');
 const { createAiProvider } = require('../ai/providers');
-const { availableCards } = require('../ai/suggestions');
+const { availableCards, visibleCards } = require('../ai/suggestions');
 const failureMessage = 'The AI summary could not be generated. Please try again.';
 
 function parseMonday(value) {
@@ -52,6 +52,59 @@ function createAiRouter(db, options = {}) {
         return Boolean(db.prepare(query).get(childId, userId));
     }
 
+        router.post('/suggestions/dismiss', createRequireRole(db, ['parent']), (req, res) => {
+        const {
+            child_id: childId,
+            week_start: start,
+            suggestion_id: id
+        } = req.body || {};
+
+        const week = parseMonday(start);
+
+        if (
+            !week ||
+            !Number.isSafeInteger(childId) ||
+            childId < 1 ||
+            typeof id !== 'string'
+        ) {
+            return res.status(400).json({
+                error: 'Invalid suggestion details.'
+            });
+        }
+
+        if (!canAccessChild(childId, req.auth)) {
+            return res.status(403).json({
+                error: 'Child profile is not accessible.'
+            });
+        }
+
+        const { userId } = req.auth;
+
+        const records = collectAccessibleRecords(db, {
+            childId,
+            userId,
+            ...week
+        });
+
+        if (!availableCards(records).some(card => card.id === id)) {
+            return res.status(400).json({
+                error: 'Unknown suggestion for this week.'
+            });
+        }
+
+        db.prepare(`
+            INSERT INTO ai_suggestion_dismissals (
+                user_id, child_id, week_start, suggestion_id
+            )
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT DO NOTHING
+        `).run(userId, childId, start, id);
+
+        return res.json({
+            status: 'dismissed',
+            suggestion_id: id
+        });
+    });
     router.post('/summaries', async (req, res, next) => {
         try {
             const { child_id: childId, week_start: weekStartInput } = req.body || {};
@@ -148,8 +201,10 @@ function createAiRouter(db, options = {}) {
                     text: checked.text,
                     disclaimer,
                     removed_sentences: checked.removed,
-                                        ...(role === 'parent' && {
-                        suggestions: cards
+                                                            ...(role === 'parent' && {
+                        suggestions: visibleCards(
+                            db, userId, childId, week.weekStart, cards
+                        )
                     }),
                     sources: records.map(({ type, id, date, title }) => ({ type, id, date, title }))
                 }

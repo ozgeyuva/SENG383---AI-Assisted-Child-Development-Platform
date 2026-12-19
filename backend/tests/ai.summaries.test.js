@@ -426,6 +426,97 @@ describe('AI summary API', () => {
     expect(response.status).toBe(200);
     expect(response.body.summary.suggestions).toHaveLength(3);
   });
+    function dismiss(user, changes = {}) {
+    const call = request(createApp(db, { jwtSecret }))
+      .post('/api/ai/suggestions/dismiss')
+      .send({
+        child_id: childId,
+        week_start: weekStart,
+        suggestion_id: 'task-check-in',
+        ...changes
+      });
+
+    return user
+      ? call.set('Authorization', `Bearer ${tokenFor(user)}`)
+      : call;
+  }
+
+  test('allows a parent to dismiss a suggestion', async () => {
+    const response = await dismiss(parent);
+
+    expect(response.status).toBe(200);
+    expect(response.body.status).toBe('dismissed');
+    expect(response.body.suggestion_id).toBe('task-check-in');
+  });
+
+  test('rejects unauthenticated dismissal requests', async () => {
+    await dismiss(null).expect(401);
+  });
+
+  test('rejects specialist and child dismissal requests', async () => {
+    await dismiss(specialist).expect(403);
+    await dismiss(childUser).expect(403);
+  });
+
+  test('prevents another parent from dismissing suggestions', async () => {
+    await dismiss(otherParent).expect(403);
+  });
+
+  test('rejects unknown suggestion IDs', async () => {
+    await dismiss(parent, {
+      suggestion_id: 'unknown'
+    }).expect(400);
+  });
+
+  test('rejects invalid week start dates', async () => {
+    await dismiss(parent, {
+      week_start: '2026-12-15'
+    }).expect(400);
+  });
+
+  test('does not create duplicate dismissals', async () => {
+    await dismiss(parent).expect(200);
+    await dismiss(parent).expect(200);
+
+    const rows = db.prepare(`
+      SELECT * FROM ai_suggestion_dismissals
+    `).all();
+
+    expect(rows).toHaveLength(1);
+  });
+
+  test('hides dismissed suggestions from future summaries', async () => {
+    await dismiss(parent).expect(200);
+
+    const response = await summarize(parent);
+    const ids = response.body.summary.suggestions.map(card => card.id);
+
+    expect(ids).not.toContain('task-check-in');
+    expect(ids).toContain('activity-calendar');
+  });
+
+  test('keeps suggestions available in other weeks', async () => {
+    await dismiss(parent).expect(200);
+
+    const response = await summarize(parent, {
+      child_id: childId,
+      week_start: '2026-12-21'
+    });
+
+    const ids = response.body.summary.suggestions.map(card => card.id);
+
+    expect(ids).toContain('task-check-in');
+  });
+
+  test('dismissing a suggestion does not create tasks', async () => {
+    const before = db.prepare('SELECT COUNT(*) AS count FROM tasks').get();
+
+    await dismiss(parent).expect(200);
+
+    const after = db.prepare('SELECT COUNT(*) AS count FROM tasks').get();
+
+    expect(after.count).toBe(before.count);
+  });
 });
 
 describe('AI safety helpers', () => {

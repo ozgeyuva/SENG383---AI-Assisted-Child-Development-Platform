@@ -89,6 +89,20 @@ test('AiSummary uses the selected child owner and restores IDs after a new login
   await generate()
   dismiss()
   await screen.findByText('Suggestion dismissed.')
+    expect(fetchMock).toHaveBeenLastCalledWith(
+    '/api/ai/suggestions/dismiss',
+    expect.objectContaining({
+      method: 'POST',
+      headers: expect.objectContaining({
+        Authorization: 'Bearer first-token'
+      }),
+      body: JSON.stringify({
+        child_id: 10,
+        week_start: weekStart,
+        suggestion_id: suggestions[0].id
+      })
+    })
+  )
   mounted.unmount()
   render(<AiSummary child={child} token="renewed-token" />)
   await generate()

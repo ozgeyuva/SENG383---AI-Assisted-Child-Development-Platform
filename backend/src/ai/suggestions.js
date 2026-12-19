@@ -49,4 +49,20 @@ function availableCards(records) {
         }));
 }
 
-module.exports = { availableCards };
+function visibleCards(db, userId, childId, weekStart, cards) {
+    const dismissed = db.prepare(`
+        SELECT suggestion_id
+        FROM ai_suggestion_dismissals
+        WHERE user_id = ?
+          AND child_id = ?
+          AND week_start = ?
+    `).all(userId, childId, weekStart);
+
+    const hidden = new Set(
+        dismissed.map(row => row.suggestion_id)
+    );
+
+    return cards.filter(card => !hidden.has(card.id));
+}
+
+module.exports = { availableCards, visibleCards };
