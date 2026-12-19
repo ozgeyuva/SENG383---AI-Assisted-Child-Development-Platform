@@ -29,3 +29,12 @@ updating. The statistics UI is KAN-173/175 and is not introduced here.
 Verification from backend:
 
     npm.cmd test -- --runTestsByPath tests/statistics.access.test.js
+
+KAN-177 adds the internal getWeeklyTaskCounts database helper. It binds child
+and inclusive date-range values, counts all due tasks and those currently
+Completed, and returns numeric zero counts for an empty week. It reads tasks
+directly and reuses idx_tasks_child_due_date; no new indexes or stored derived
+values are introduced. Creation and completion timestamps do not choose the
+week. Callers must authorize the child and validate the range first.
+
+    npm.cmd test -- --runTestsByPath tests/statistics.database.test.js
