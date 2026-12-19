@@ -6,11 +6,34 @@ import useTaskData from '../src/useTaskData'
 import ChildTaskPanel from '../src/ChildTaskPanel'
 import AssignedTasks from '../src/AssignedTasks'
 
-const task = { id: 1, child_id: 10, title: 'Read a story', description: 'Read for fifteen minutes.', category: 'Academic', due_date: '2026-12-17', status: 'Not Started', completed_at: null }
+const dateKey = date => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+const task = { id: 1, child_id: 10, title: 'Read a story', description: 'Read for fifteen minutes.', category: 'Academic', due_date: dateKey(new Date()), status: 'Not Started', completed_at: null }
 const done = { ...task, status: 'Completed', completed_at: '2026-12-19 10:20:00' }
 const children = [{ id: 10, first_name: 'Deniz', last_name: 'Demo' }]
 const ok = tasks => ({ ok: true, json: async () => ({ tasks }) })
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers() })
+
+test('opens the current week despite older tasks and preserves a manually selected week on refresh', async () => {
+  const oldDate = new Date()
+  oldDate.setDate(oldDate.getDate() - 21)
+  const old = { ...task, id: 2, title: 'Old November-style assignment', due_date: dateKey(oldDate) }
+  let tasks = [old, done]
+  vi.stubGlobal('fetch', vi.fn(async url => String(url).endsWith('/categories')
+    ? { ok: true, json: async () => ({ categories: ['Academic'] }) } : ok(tasks)))
+  render(<ChildTaskPanel child={children[0]} token="parent-token" />)
+  expect(await screen.findByRole('heading', { name: task.title })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: old.title })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Completed (1)' })).toBeInTheDocument()
+  for (let index = 0; index < 3; index++) {
+    await userEvent.click(screen.getByRole('button', { name: 'Previous task period' }))
+    if (index === 0) expect(screen.getByText(/No tasks due in the selected week/)).toBeInTheDocument()
+  }
+  expect(screen.getByRole('heading', { name: old.title })).toBeInTheDocument()
+  tasks = [{ ...old, id: 3, due_date: '2020-01-01' }, old, done]
+  await act(async () => { window.dispatchEvent(new Event('focus')) })
+  expect(screen.getByRole('heading', { name: old.title })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: task.title })).not.toBeInTheDocument()
+})
 
 test('polls visible pages, refreshes on visibility/focus, skips hidden pages and cleans up', async () => {
   vi.useFakeTimers()

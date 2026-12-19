@@ -15,7 +15,7 @@ function formatDate(value) {
   })
 }
 
-function TaskList({ childId, token, tasks: suppliedTasks }) {
+function TaskList({ childId, token, tasks: suppliedTasks, emptyMessage }) {
   const loaded = useTaskData(childId, token, 0, suppliedTasks === undefined)
   const tasks = suppliedTasks ?? loaded.tasks
   const loading = suppliedTasks === undefined && loaded.loading
@@ -27,7 +27,7 @@ function TaskList({ childId, token, tasks: suppliedTasks }) {
     <p className="form-error" role="alert">{error}</p>
     <button type="button" className="secondary-button" onClick={loaded.retry}>Retry Tasks</button>
   </div>
-  if (!tasks.length) return <p>No tasks assigned yet. Use the form to assign the first task.</p>
+  if (!tasks.length) return <p>{emptyMessage || 'No tasks assigned yet. Use the form to assign the first task.'}</p>
 
   const visible = tasks.filter(task => filter === 'All' || task.status === filter)
   const groups = Object.groupBy(visible, task => task.due_date)

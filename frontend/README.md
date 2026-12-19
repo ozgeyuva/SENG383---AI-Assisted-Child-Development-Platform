@@ -37,6 +37,11 @@ do not start periodic requests. Only one refresh runs at a time; requests time
 out after 20 seconds, and navigation/account changes abort pending requests
 and remove listeners/timers. All task reads use fetch cache: no-store.
 
+Parent task lists open on the current week, not the earliest task's due week.
+Date arrows still allow historical weeks/months, and a manually selected period
+is preserved on refresh. Empty periods are distinguished from an account with
+no assignments.
+
 Background refresh keeps form drafts, selected filters and the open specialist
 detail. Details are resolved from the latest task list rather than a saved task
 object. Status, counts and completion timestamps update from the API response;

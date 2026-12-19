@@ -19,6 +19,15 @@ test('parent list and open specialist detail refresh after a child completes tas
   const now = new Date()
   const due_date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
   const suffix = randomUUID().slice(0, 8)
+  // Historical assignments must not force the parent back to the oldest week.
+  const oldDate = new Date(now)
+  oldDate.setDate(oldDate.getDate() - 21)
+  const oldDue = [oldDate.getFullYear(), String(oldDate.getMonth() + 1).padStart(2, '0'), String(oldDate.getDate()).padStart(2, '0')].join('-')
+  const historical = await request.post('/api/tasks', { headers, data: {
+    child_id: child.id, title: 'Historical task ' + suffix,
+    description: 'Older assignment outside the current week.', category: 'Academic', due_date: oldDue,
+  } })
+  expect(historical.status()).toBe(201)
   const parentTitle = 'Parent reading ' + suffix
   const specialistTitle = 'Specialist practice ' + suffix
   for (const [title, token] of [[parentTitle, parentToken], [specialistTitle, specialistToken]]) {

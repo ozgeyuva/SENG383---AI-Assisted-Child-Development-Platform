@@ -14,8 +14,8 @@ function ChildTaskPanel({ child, token }) {
   const [version, setVersion] = useState(0)
   const { tasks, loading, error, retry } = useTaskData(child.id, token, version)
   const [period, setPeriod] = useState('Week')
-  const [selectedDate, setSelectedDate] = useState(null)
-  const reference = selectedDate || tasks[0]?.due_date || dateKey(new Date())
+  const [selectedDate, setSelectedDate] = useState(() => dateKey(new Date()))
+  const reference = selectedDate || dateKey(new Date())
   const start = new Date(`${reference}T12:00:00`)
   if (period === 'Week')
     start.setDate(start.getDate() - ((start.getDay() + 6) % 7))
@@ -90,7 +90,8 @@ function ChildTaskPanel({ child, token }) {
               </button>
             </div>
           ) : (
-            <TaskList key={version} tasks={visible} />
+            <TaskList key={version} tasks={visible}
+              emptyMessage={tasks.length ? 'No tasks due in the selected ' + period.toLowerCase() + '. Use the date arrows to view another period.' : undefined} />
           )}
         </section>
         <div className="srs-task-aside">
