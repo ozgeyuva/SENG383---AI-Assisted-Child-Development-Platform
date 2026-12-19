@@ -19,4 +19,12 @@ function getWeeklyCategoryCounts(db, childId, weekStart, weekEnd) {
   `).all(childId, weekStart, weekEnd);
 }
 
-module.exports = { getWeeklyTaskCounts, getWeeklyCategoryCounts };
+function getWeeklyStatusCounts(db, childId, weekStart, weekEnd) {
+  return db.prepare(`
+    SELECT status, COUNT(*) AS count FROM tasks
+    WHERE child_id = ? AND due_date >= ? AND due_date <= ?
+    GROUP BY status
+  `).all(childId, weekStart, weekEnd);
+}
+
+module.exports = { getWeeklyTaskCounts, getWeeklyCategoryCounts, getWeeklyStatusCounts };

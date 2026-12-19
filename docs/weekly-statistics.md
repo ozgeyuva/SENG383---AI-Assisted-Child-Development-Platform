@@ -15,7 +15,7 @@ parameters return 400 with a field name; missing/invalid/expired sessions and
 missing accounts return 401. Disallowed stored roles return 403.
 
 The response is { statistics: { childId, weekStart, weekEnd, totalTasks,
-completedTasks, completionRate, categories } }. weekEnd is the inclusive Sunday. Responses use no-store.
+completedTasks, completionRate, categories, statuses } }. weekEnd is the inclusive Sunday. Responses use no-store.
 Authorization and the protected read run in one SQLite transaction.
 
 M7 describes statistics for an accessible child, across all of that child's
@@ -165,3 +165,18 @@ Loading/errors do not fabricate counts. The supplied server percentage remains
 authoritative and the existing shared labels, colors and mobile layout remain.
 
     npm.cmd test -- tests/CategoryCompletion.test.jsx tests/StatisticsEmpty.test.jsx
+
+## Status distribution (KAN-184)
+
+statistics.statuses always contains Not Started, In Progress and Completed
+entries, each with { status, count, percentage }. Counts come from existing
+tasks due in the same selected week, across all assigners of the accessible
+child. The protected transaction reads weekly, category and status metrics in
+one snapshot. A missing status in a non-empty week returns 0/0%; an empty week
+returns count 0 with percentage null for each status. Percentages round to
+whole integers independently and can sum to 99 or 101; exact counts always
+sum to totalTasks. No status is changed to force a rounded sum of 100.
+The Completed count matches completedTasks. Existing child transitions are
+reflected by the next request. No table, index, dependency or endpoint is added.
+
+    npm.cmd test -- --runTestsByPath tests/statistics.statuses.test.js
