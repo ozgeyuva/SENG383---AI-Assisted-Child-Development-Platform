@@ -82,7 +82,7 @@ test('keeps one sidebar and remembers the calendar child across task navigation'
   const navigation = screen.getByRole('navigation', { name: 'Specialist navigation' })
   const sidebar = navigation.closest('aside')
   const labels = () => Array.from(navigation.querySelectorAll('a, button'), item => item.textContent.trim())
-  const expectedLabels = ['My Children', 'My Calendar', 'Assigned Tasks', 'New Entry']
+  const expectedLabels = ['My Children', 'My Calendar', 'Assigned Tasks', 'New Entry', 'Statistics']
 
   expect(labels()).toEqual(expectedLabels)
   await user.click(within(navigation).getByRole('button', { name: 'My Calendar', exact: true }))

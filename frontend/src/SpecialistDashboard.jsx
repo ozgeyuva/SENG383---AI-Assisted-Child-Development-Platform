@@ -7,6 +7,7 @@ import TaskIcon from './TaskIcon'
 import Observations from './Observations'
 import DocumentsPage from './DocumentsPage'
 import AiSummary from './AiSummary'
+import StatisticsPage from './StatisticsPage'
 import './Profiles.css'
 import './Tasks.css'
 import './SpecialistLayout.css'
@@ -28,6 +29,8 @@ function SpecialistDashboard({ user, token, onLogout }) {
   const [documentsChildId, setDocumentsChildId] = useState(null)
   const [calendarChildId, setCalendarChildId] = useState(null)
   const [summaryChildId, setSummaryChildId] = useState(null)
+  const [statisticsChildId, setStatisticsChildId] = useState(null)
+  const statisticsChild = children.find(child => child.id === statisticsChildId) || children[0] || null
   const summaryPickerId = useId()
   const summaryChild = children.find(child => child.id === summaryChildId) || null
   const calendarPickerId = useId()
@@ -160,6 +163,9 @@ function SpecialistDashboard({ user, token, onLogout }) {
             <TaskIcon name="plus" />
             New Entry
           </button>
+          <button type="button" disabled={loading || !!error || !children.length}
+            className={view === 'statistics' ? 'active' : ''} aria-current={view === 'statistics' ? 'page' : undefined}
+            onClick={() => setView('statistics')}><TaskIcon name="chart" />Statistics</button>
         </nav>
 
         <footer>
@@ -170,7 +176,16 @@ function SpecialistDashboard({ user, token, onLogout }) {
       </aside>
 
       <div className="support-content">
-        {view === 'tasks' ? (
+        {view === 'statistics' ? (
+          <StatisticsPage child={statisticsChild} token={token} childPicker={
+            <label className="statistics-child-picker">Child for statistics
+              <select aria-label="Child for statistics" value={statisticsChild?.id ?? ''} onChange={event => setStatisticsChildId(Number(event.target.value))}>
+                {!children.length && <option value="">No linked children</option>}
+                {children.map(child => <option key={child.id} value={child.id}>{child.first_name} {child.last_name}</option>)}
+              </select>
+            </label>
+          } />
+        ) : view === 'tasks' ? (
           <div className="specialist-task-content">
             <AssignedTasks
               key={JSON.stringify([
