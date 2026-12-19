@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { currentMonday, formatSummaryWeek, weekEnding } from './aiSummaryDates'
 import sparkIcon from './assets/ai-summary-spark.svg'
+import AiSummarySources from './AiSummarySources.jsx'
 import './AiSummary.css'
 
 const failureMessage = 'The AI summary could not be generated. Please try again.'
@@ -88,7 +89,7 @@ function SummaryForm({ child, token }) {
         throw new Error('Unexpected summary response')
       }
 
-      setResult({ status: 'ok', summary: data.summary })
+      setResult({ status: 'ok', summary: data.summary, weekStart: data.week_start, weekEnd: data.week_end })
     } catch {
       if (!controller.signal.aborted && requestRef.current === controller) {
         setError(failureMessage)
@@ -129,7 +130,7 @@ function SummaryForm({ child, token }) {
           required
         />
         <small id={helpId}>Select a Monday. The summary covers Monday to Sunday.</small>
-        {weekEnding(weekStart) && (
+        {weekEnding(weekStart) && result?.status !== 'ok' && (
           <p className="ai-summary-range">{formatSummaryWeek(weekStart)}</p>
         )}
         <button type="submit" disabled={saving || !child || !token}>
@@ -148,12 +149,25 @@ function SummaryForm({ child, token }) {
         <p role="status">There are no records for this week yet.</p>
       )}
       {result?.status === 'ok' && (
-        <div className="ai-summary-result" role="status">
-          <span className="ai-summary-badge">AI-generated</span>
-          <p className="ai-summary-text">{result.summary.text}</p>
-          {typeof result.summary.disclaimer === 'string' && result.summary.disclaimer.trim() && (
-            <p className="ai-summary-disclaimer">{result.summary.disclaimer}</p>
-          )}
+        <div className="ai-summary-result">
+          <div className="ai-summary-output" role="status">
+            <span className="ai-summary-badge">AI-generated</span>
+            <p className="ai-summary-covered">
+              <strong>Covered week</strong>
+              <span>{formatSummaryWeek(result.weekStart)}</span>
+            </p>
+            <p className="ai-summary-text">{result.summary.text}</p>
+            {typeof result.summary.disclaimer === 'string' && result.summary.disclaimer.trim() && (
+              <p className="ai-summary-disclaimer">{result.summary.disclaimer}</p>
+            )}
+          </div>
+          <AiSummarySources
+            sources={result.summary.sources}
+            childId={child.id}
+            token={token}
+            weekStart={result.weekStart}
+            weekEnd={result.weekEnd}
+          />
         </div>
       )}
       <p className="ai-summary-review">{reviewNotice}</p>
