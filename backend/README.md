@@ -169,6 +169,25 @@ Rejected requests do not create tasks. The API rechecks the stored account
 role and child ownership or specialist linkage on every request. Task listing and completion are
 separate work items.
 
+## Assigner task status (KAN-125)
+
+Reuse `GET /api/tasks?childId=<id>` with the existing parent/specialist JWT.
+Every response includes the current persisted `status` and `completed_at`
+(null until completion). No new status endpoint or database table is required.
+Task list responses use `Cache-Control: no-store` so clients do not retain
+child records or stale status responses in HTTP caches.
+
+The owning parent sees every task for that child. A currently linked specialist
+sees only tasks they assigned. After the child completes a task, the same
+authorized session can read its new status and original completion timestamp.
+Unlinking the specialist revokes subsequent reads, including requests carrying
+an old ETag. Stored roles and account existence are rechecked on every request.
+
+Run `npm test -- --runTestsByPath tests/tasks.assigner-status.test.js` from
+backend. These API tests create assignments, complete them through the child
+endpoint, reread using the original assigner session, and exercise unlink and
+unauthorized access. Automatic UI refresh is covered separately by KAN-124.
+
 ## Child task API (KAN-123)
 
 Both endpoints require a valid JWT and a current stored Child role. The server

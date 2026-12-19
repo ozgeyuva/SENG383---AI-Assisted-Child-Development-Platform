@@ -68,6 +68,8 @@ function createTasksRouter(db, options = {}) {
   });
 
   router.get('/', requireTaskAccessRole, (req, res, next) => {
+    // Completion changes in another session; do not retain child task responses in caches.
+    res.set('Cache-Control', 'no-store');
     try {
       const { childId } = req.query;
       if (typeof childId !== 'string' || !/^[1-9]\d*$/.test(childId) ||
