@@ -39,4 +39,25 @@ function weeklyDailyCompletion(rows, weekStart) {
   });
 }
 
-module.exports = { parseStatisticsWeek, weeklyCompletionRate, weeklyStatusDistribution, weeklyDailyCompletion };
+function shiftStatisticsWeek(weekStart, offset) {
+  const date = new Date(weekStart + 'T00:00:00.000Z');
+  date.setUTCDate(date.getUTCDate() + offset * 7);
+  if (date.getUTCFullYear() < 1 || date.getUTCFullYear() > 9999) return null;
+  return parseStatisticsWeek(date.toISOString().slice(0, 10));
+}
+
+function statisticsTrendWeeks(weekStart) {
+  return Array.from({ length: 5 }, (_, index) => shiftStatisticsWeek(weekStart, index - 4));
+}
+
+function weeklyCompletionTrend(rows, weeks) {
+  return weeks.map(week => {
+    if (!week) return { weekStart: null, weekEnd: null, totalTasks: null, completedTasks: null, completionRate: null };
+    const counts = rows.filter(row => row.date >= week.weekStart && row.date <= week.weekEnd)
+      .reduce((sum, row) => ({ totalTasks: sum.totalTasks + row.totalTasks, completedTasks: sum.completedTasks + row.completedTasks }), { totalTasks: 0, completedTasks: 0 });
+    return { ...week, ...counts, completionRate: weeklyCompletionRate(counts) };
+  });
+}
+
+module.exports = { parseStatisticsWeek, weeklyCompletionRate, weeklyStatusDistribution, weeklyDailyCompletion,
+  shiftStatisticsWeek, statisticsTrendWeeks, weeklyCompletionTrend };

@@ -15,7 +15,7 @@ parameters return 400 with a field name; missing/invalid/expired sessions and
 missing accounts return 401. Disallowed stored roles return 403.
 
 The response is { statistics: { childId, weekStart, weekEnd, totalTasks,
-completedTasks, completionRate, categories, statuses, daily } }. weekEnd is the inclusive Sunday. Responses use no-store.
+completedTasks, completionRate, categories, statuses, daily, trend } }. weekEnd is the inclusive Sunday. Responses use no-store.
 Authorization and the protected read run in one SQLite transaction.
 
 M7 describes statistics for an accessible child, across all of that child's
@@ -238,3 +238,19 @@ empty-week navigation, revoked access, desktop/mobile screenshots and layout.
 
     npm.cmd test -- tests/DailyCompletionChart.test.jsx
     npm.cmd run test:e2e:statistics
+
+## Five-week trend (KAN-188)
+
+statistics.trend contains five chronological { weekStart, weekEnd, totalTasks,
+completedTasks, completionRate } entries: four prior Monday–Sunday weeks and
+the selected week last. Each rate comes from that week's due tasks, not an
+average of daily percentages or completion timestamps. Empty weeks have zero
+counts and null rates. The final entry matches the selected-week metrics.
+At the calendar lower boundary, slots before year 0001 have null dates/counts/
+rate to distinguish unavailable history from an actual empty week.
+
+The existing child/date-indexed daily aggregation reads the 35-day window in
+one query and is reused for the daily chart and history. Authorization and all
+reads remain in the same transaction. No endpoint, table or index is added.
+
+    npm.cmd test -- --runTestsByPath tests/statistics.trend.test.js
