@@ -43,7 +43,7 @@ test('selects the current week, sends the child session and navigates Monday-to-
   expect(screen.getByLabelText('Select statistics week')).toHaveValue('2026-01-05')
   await userEvent.click(screen.getByRole('button', { name: 'Previous statistics week' }))
   await screen.findByText(/Statistics loaded for Theo, Dec 29, 2025/)
-  expect(screen.getByRole('button', { name: 'Month', exact: true })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Month', exact: true })).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('hides previous child data immediately and ignores a late response after selection changes', async () => {

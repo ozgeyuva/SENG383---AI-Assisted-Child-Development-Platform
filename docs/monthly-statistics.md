@@ -21,3 +21,28 @@ mode. A month is never treated as a four-week window. Weekly API contracts stay
 unchanged. Restart the backend normally after updating.
 
     npm.cmd test -- --runTestsByPath tests/statistics.monthly.test.js
+
+KAN-191 activates the existing SRS Week/Month toggle and retains the same
+cards, subject panel, donut, bar/line chart styles and responsive layout.
+One calendar-date anchor drives both modes, preserving the selected date's
+month when its week crosses a month/year boundary. Arrows navigate one selected
+period; the picker is date-based in Week and month-based in Month.
+
+All panels use the selected mode: monthly trend, daily month dates and
+"from last month" count changes. Daily labels are spaced for long months;
+every date/metric remains available in tooltips and accessible text details.
+Missing-task days remain N/A with gaps, distinct from real zero percent.
+Period is part of request identity: toggling, child/session changes and errors
+clear old data and abort obsolete requests. The monthly response is validated
+against its exact calendar range and day count; retry reuses the current mode.
+
+Checks from frontend:
+
+    npm.cmd test -- tests/MonthlyStatistics.test.jsx
+    npm.cmd run test:e2e:statistics
+    npm.cmd run lint
+    npm.cmd run build
+
+The real parent/specialist browser scenarios cover leap-day inclusion,
+adjacent-month exclusion, mode navigation, empty months, child selection,
+revoked specialist access and desktop/mobile screenshots.

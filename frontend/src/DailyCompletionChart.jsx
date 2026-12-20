@@ -7,12 +7,16 @@ function label(value, full = false) {
 }
 const rate = day => day.completionRate === null ? 'N/A' : day.completionRate + '%'
 
-export default function DailyCompletionChart({ statistics }) {
+export default function DailyCompletionChart({ statistics, period = 'week' }) {
   const titleId = useId()
   const descriptionId = useId()
   const days = statistics?.daily ?? []
+  const monthly = period === 'month'
+  const heading = (monthly ? 'Monthly' : 'Weekly') + ' Progress by Day'
+  const x = index => 40 + index * (408 / Math.max(1, days.length - 1))
+  const showLabel = index => !monthly || index === 0 || index === days.length - 1 || ((index + 1) % 5 === 0 && index < days.length - 3)
   const points = days.map((day, index) => day.completionRate === null ? null : {
-    x: 40 + index * 68, y: 120 - day.completionRate * .9, day,
+    x: x(index), y: 120 - day.completionRate * .9, day,
   })
   // Separate contiguous runs so empty days never become zero-valued points or interpolated progress.
   const segments = []
@@ -22,8 +26,8 @@ export default function DailyCompletionChart({ statistics }) {
     else if (run.length) { segments.push(run); run = [] }
   }
   if (run.length) segments.push(run)
-  return <section className="statistics-panel statistics-daily" aria-label="Weekly Progress by Day">
-    <h2>Weekly Progress by Day</h2>
+  return <section className="statistics-panel statistics-daily" aria-label={heading}>
+    <h2>{heading}</h2>
     {!statistics ? <div className="statistics-unavailable">Daily statistics are unavailable.</div> : <>
       <svg className="statistics-daily-chart" viewBox="0 0 480 154" role="img" aria-labelledby={titleId} aria-describedby={descriptionId}>
         <title id={titleId}>Daily task completion chart</title>
@@ -40,16 +44,16 @@ export default function DailyCompletionChart({ statistics }) {
           </g>
         })}
         {days.map((day, index) => <g key={day.date}>
-          <text x={40 + index * 68} y="144" textAnchor="middle" className="statistics-daily-axis">{label(day.date)}</text>
+          {showLabel(index) && <text x={x(index)} y="144" textAnchor="middle" className="statistics-daily-axis">{monthly ? Number(day.date.slice(8)) : label(day.date)}</text>}
           {points[index] ? <>
-            <text x={points[index].x} y={points[index].y - 10} textAnchor="middle" className="statistics-daily-axis">{rate(day)}</text>
+            {showLabel(index) && <text x={points[index].x} y={points[index].y - 10} textAnchor="middle" className="statistics-daily-axis">{rate(day)}</text>}
             <circle cx={points[index].x} cy={points[index].y} r="3.4" className="statistics-daily-point">
               <title>{label(day.date, true)}: {day.completedTasks} / {day.totalTasks} tasks completed ({rate(day)})</title>
             </circle>
-          </> : <text x={40 + index * 68} y="110" textAnchor="middle" className="statistics-daily-axis">N/A</text>}
+          </> : showLabel(index) && <text x={x(index)} y="110" textAnchor="middle" className="statistics-daily-axis">N/A</text>}
         </g>)}
       </svg>
-      {days.some(day => day.completionRate === null) && <p className="statistics-daily-note">{statistics.totalTasks === 0 ? 'No tasks due this week.' : 'N/A means no tasks are due on that day.'}</p>}
+      {days.some(day => day.completionRate === null) && <p className="statistics-daily-note">{statistics.totalTasks === 0 ? 'No tasks due this ' + period + '.' : 'N/A means no tasks are due on that day.'}</p>}
       <ul className="sr-only" aria-label="Daily completion details">{days.map(day => <li key={day.date}>
         {label(day.date, true)}: {day.completedTasks} / {day.totalTasks} tasks completed ({rate(day)})
       </li>)}</ul>

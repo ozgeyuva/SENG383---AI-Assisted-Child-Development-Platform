@@ -16,6 +16,7 @@ used. Existing Jest/Supertest and Vitest checks support the browser scenarios.
 | Negative access and revocation | Missing/bad session: 401; another parent, unlinked specialist or child role: 403 with no statistics. Foreign/nonexistent child responses match. Invalid/repeated week selections: 400. Unlink clears old specialist UI metrics; denial is not N/A; relink permits a new read. |
 | Daily chart (KAN-185/186) | Parent and specialist read seven API dates. Check adjacent plotted points, gaps for no-task days, real 0% and rounded 13% points, per-day totals, empty-week navigation and responsive screenshots. |
 | History and count changes (KAN-187–190) | Both roles see five chronological rates, gray history/teal selected week, an empty historical week, +3/-2/0 task-count changes, changed week/child selection and responsive screenshots. |
+| Calendar-month view (KAN-191/192) | Both roles switch Week/Month, include February 29, exclude adjacent-month tasks, navigate 28/29/30/31-day months, retain the calendar anchor, render monthly panels, select children and clear revoked specialist access. |
 
 The first two scenarios live in frontend/e2e/statistics.e2e.js. The remaining
 three are in frontend/e2e/statistics-acceptance.e2e.js. Shared helpers under
@@ -27,7 +28,8 @@ Creation/completion timestamps do not select the due week.
 
 KAN-185 adds two role-specific daily-chart scenarios in
 frontend/e2e/statistics-daily.e2e.js. KAN-189 adds two history/change scenarios in
-frontend/e2e/statistics-history.e2e.js. The statistics script runs all four files.
+frontend/e2e/statistics-history.e2e.js. KAN-191 adds two monthly scenarios in
+frontend/e2e/statistics-monthly.e2e.js. The statistics script runs all five files.
 
 Expected counts and rates are explicit assertions, not recomputed using the
 production aggregation function. Statistics reads after the negative cases
