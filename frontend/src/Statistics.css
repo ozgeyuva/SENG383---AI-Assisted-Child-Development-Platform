@@ -51,6 +51,12 @@
 .statistics-trend { grid-column:2; grid-row:1; }
 .statistics-trend h2 { font-size:16px; }
 .statistics-trend .statistics-unavailable { min-height:200px; }
+.statistics-trend-chart { display:block; width:100%; height:auto; margin-top:12px; overflow:visible; }
+.statistics-trend-axis,.statistics-trend-value { font:10px Lato,Arial,sans-serif; fill:#4c5e7c; }
+.statistics-trend-axis[data-selected="true"] { font-weight:700; fill:#0d1735; }
+.statistics-trend-value[data-selected="true"] { font-weight:700; fill:#268779; }
+.statistics-trend-bar { fill:#d6d9dd; }
+.statistics-trend-bar[data-selected="true"] { fill:#268779; }
 .statistics-overview,.statistics-daily { grid-column:1; }
 .statistics-overview .statistics-unavailable { min-height:170px; }
 .statistics-status-layout { display:grid; grid-template-columns:136px minmax(0,1fr); align-items:center; gap:40px; min-height:150px; padding-top:10px; }

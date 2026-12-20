@@ -5,15 +5,9 @@ import WeeklyCompletionCard from './WeeklyCompletionCard'
 import CategoryCompletion from './CategoryCompletion'
 import TaskStatusSummary, { StatusMetric } from './TaskStatusSummary'
 import DailyCompletionChart from './DailyCompletionChart'
+import WeeklyCompletionTrend from './WeeklyCompletionTrend'
 import { currentStatisticsWeek, moveStatisticsWeek, statisticsWeek, statisticsWeekLabel } from './statisticsWeek'
 import './Statistics.css'
-
-function UnavailablePanel({ title, className = '', children }) {
-  return <section className={'statistics-panel ' + className} aria-label={title}>
-    <h2>{title}</h2>
-    <div className="statistics-unavailable">{children || 'No data available.'}</div>
-  </section>
-}
 
 export default function StatisticsPage({ child, token, childPicker }) {
   const [weekStart, setWeekStart] = useState(currentStatisticsWeek)
@@ -51,7 +45,7 @@ export default function StatisticsPage({ child, token, childPicker }) {
       </div>
       <div className="statistics-panels">
         <CategoryCompletion statistics={statistics} />
-        <UnavailablePanel title="Weekly Completion Trend" className="statistics-trend">No weekly trend data available.</UnavailablePanel>
+        <WeeklyCompletionTrend statistics={statistics} />
         <TaskStatusSummary statistics={statistics} />
         <DailyCompletionChart statistics={statistics} />
       </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { statisticsWeek, statisticsDates } from './statisticsWeek'
+import { statisticsWeek, statisticsDates, moveStatisticsWeek } from './statisticsWeek'
 
 function validMetrics(value) {
   return Number.isSafeInteger(value?.totalTasks) && value.totalTasks >= 0 &&
@@ -36,6 +36,15 @@ function validDaily(statistics) {
     days.reduce((sum, day) => sum + day.completedTasks, 0) === statistics.completedTasks
 }
 
+function validTrend(statistics) {
+  const trend = statistics?.trend
+  return Array.isArray(trend) && trend.length === 5 && trend.every((item, index) => {
+    const start = moveStatisticsWeek(statistics.weekStart, index - 4)
+    if (!start) return item?.weekStart === null && item.weekEnd === null && item.totalTasks === null && item.completedTasks === null && item.completionRate === null
+    return item?.weekStart === start && item.weekEnd === statisticsWeek(start).weekEnd && validMetrics(item)
+  }) && trend[4].totalTasks === statistics.totalTasks && trend[4].completedTasks === statistics.completedTasks && trend[4].completionRate === statistics.completionRate
+}
+
 export default function useWeeklyStatistics(childId, weekStart, token) {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState(null)
@@ -53,7 +62,7 @@ export default function useWeeklyStatistics(childId, weekStart, token) {
         const data = await response.json()
         const statistics = data.statistics
         if (!response.ok || statistics?.childId !== childId || statistics?.weekStart !== weekStart ||
-          statistics?.weekEnd !== statisticsWeek(weekStart)?.weekEnd || !validMetrics(statistics) || !validCategories(statistics) || !validStatuses(statistics) || !validDaily(statistics)) throw new Error('Invalid statistics response')
+          statistics?.weekEnd !== statisticsWeek(weekStart)?.weekEnd || !validMetrics(statistics) || !validCategories(statistics) || !validStatuses(statistics) || !validDaily(statistics) || !validTrend(statistics)) throw new Error('Invalid statistics response')
         if (active && !controller.signal.aborted) setResult({ key, statistics, error: '' })
       } catch {
         if (active) setResult({ key, statistics: null, error: 'Could not load statistics. Please try again.' })
