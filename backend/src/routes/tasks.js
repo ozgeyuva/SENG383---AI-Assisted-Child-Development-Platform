@@ -182,6 +182,11 @@ function createTasksRouter(db, options = {}) {
         return res.status(400).json({ error: errors[field], field, errors });
       }
 
+      if (title.trim().length > 120) {
+        const error = 'Title must be at most 120 characters.';
+        return res.status(400).json({ error, field: 'title', errors: { title: error } });
+      }
+
       const dueDate = due_date.trim();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
         return res.status(400).json({
