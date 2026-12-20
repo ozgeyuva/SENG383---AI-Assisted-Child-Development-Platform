@@ -186,6 +186,101 @@ describe('AI summary API', () => {
     expect(prompt).not.toMatch(/Demo|example\.test/);
   });
 
+  function addPrivateTasks(dueDate = '2026-12-16') {
+    db.prepare(`
+      INSERT INTO child_specialist_links (child_id, specialist_id, specialist_type)
+      VALUES (?, ?, 'Teacher') ON CONFLICT DO NOTHING
+    `).run(childId, otherSpecialist.id);
+    const query = db.prepare(`
+      INSERT INTO tasks (child_id, assigned_by, title, description, category, due_date)
+      VALUES (?, ?, ?, ?, 'Academic', ?)
+    `);
+    return [parent, otherSpecialist].map((assigner, index) => Number(query.run(
+      childId, assigner.id, `Private assignment ${index}`,
+      `Private assignment details ${index}`, dueDate
+    ).lastInsertRowid));
+  }
+
+  test('specialist AI input and source links match the tasks accessible through the task API', async () => {
+    const privateIds = addPrivateTasks();
+    const app = createApp(db, { jwtSecret });
+    const listed = await request(app).get(`/api/tasks?childId=${childId}`)
+      .set('Authorization', `Bearer ${tokenFor(specialist)}`);
+    expect(listed.status).toBe(200);
+    const expectedIds = listed.body.tasks
+      .filter(task => task.due_date >= weekStart && task.due_date <= '2026-12-20')
+      .map(task => task.id).sort((a, b) => a - b);
+
+    const response = await summarize(specialist);
+
+    expect(response.status).toBe(200);
+    expect(calls[0].records.filter(record => record.type === 'task').map(record => record.id)
+      .sort((a, b) => a - b)).toEqual(expectedIds);
+    expect(response.body.summary.sources.filter(source => source.type === 'task').map(source => source.id)
+      .sort((a, b) => a - b)).toEqual(expectedIds);
+    expect(JSON.stringify(calls[0])).not.toMatch(/Private assignment/);
+    for (const id of privateIds) expect(expectedIds).not.toContain(id);
+  });
+
+  test('the owning parent summary retains tasks from every assigner', async () => {
+    const privateIds = addPrivateTasks();
+
+    const response = await summarize(parent);
+
+    expect(response.status).toBe(200);
+    const taskIds = response.body.summary.sources.filter(source => source.type === 'task').map(source => source.id);
+    expect(taskIds).toEqual(expect.arrayContaining([ids.completedTask, ids.openTask, ...privateIds]));
+    expect(calls[0].records.filter(record => record.type === 'task')).toHaveLength(4);
+  });
+
+  test('a week containing only other assigners tasks returns no records without invoking the specialist provider', async () => {
+    addPrivateTasks('2027-01-04');
+
+    const response = await summarize(specialist, { child_id: childId, week_start: '2027-01-04' });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ status: 'no_records', summary: null });
+    expect(calls).toHaveLength(0);
+  });
+
+  test('rejects a specialist summary if an accessible task is reassigned while generating', async () => {
+    respond = () => {
+      db.prepare('UPDATE tasks SET assigned_by = ? WHERE id = ?').run(parent.id, ids.completedTask);
+      return 'Weekly activities are ready for review.';
+    };
+
+    const response = await summarize(specialist);
+
+    expect(response.status).toBe(409);
+    expect(response.body).not.toHaveProperty('summary');
+  });
+
+  test('changes to hidden assignments do not invalidate the specialist summary', async () => {
+    const [privateId] = addPrivateTasks();
+    respond = () => {
+      db.prepare('UPDATE tasks SET title = ? WHERE id = ?').run('Changed private assignment', privateId);
+      return 'Weekly activities are ready for review.';
+    };
+
+    const response = await summarize(specialist);
+
+    expect(response.status).toBe(200);
+    expect(JSON.stringify(calls[0])).not.toMatch(/Private assignment|Changed private/);
+  });
+
+  test.each(['parent', 'specialist'])('rejects a summary if the current %s role changes during generation', async role => {
+    const user = role === 'parent' ? parent : specialist;
+    respond = () => {
+      db.prepare("UPDATE users SET role = 'child' WHERE id = ?").run(user.id);
+      return 'Weekly activities are ready for review.';
+    };
+
+    const response = await summarize(user);
+
+    expect(response.status).toBe(403);
+    expect(response.body).not.toHaveProperty('summary');
+  });
+
   test('stops including records as soon as the specialist is unlinked', async () => {
     removeChildSpecialistLink(db, childId, specialist.id);
 
