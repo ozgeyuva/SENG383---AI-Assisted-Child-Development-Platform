@@ -45,6 +45,9 @@ function createAiRouter(db, options = {}) {
     );
 
     function canAccessChild(childId, { userId, role }) {
+        const account = db.prepare('SELECT role FROM users WHERE id = ?').get(userId);
+        if (account?.role !== role) return false;
+
         const query = role === 'parent'
             ? 'SELECT 1 FROM children WHERE id = ? AND parent_id = ?'
             : 'SELECT 1 FROM child_specialist_links WHERE child_id = ? AND specialist_id = ?';
