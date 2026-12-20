@@ -15,7 +15,7 @@ parameters return 400 with a field name; missing/invalid/expired sessions and
 missing accounts return 401. Disallowed stored roles return 403.
 
 The response is { statistics: { childId, weekStart, weekEnd, totalTasks,
-completedTasks, completionRate, categories, statuses, daily, trend } }. weekEnd is the inclusive Sunday. Responses use no-store.
+completedTasks, completionRate, categories, statuses, daily, trend, comparison } }. weekEnd is the inclusive Sunday. Responses use no-store.
 Authorization and the protected read run in one SQLite transaction.
 
 M7 describes statistics for an accessible child, across all of that child's
@@ -263,3 +263,17 @@ the old chart. Five ordered ranges and selected-week count/rate consistency
 are validated before rendering. No chart dependency is introduced.
 
     npm.cmd test -- tests/WeeklyCompletionTrend.test.jsx
+
+## Previous-week count changes (KAN-190)
+
+statistics.comparison contains the previous week's weekStart/weekEnd and three
+statuses entries with { status, currentCount, previousCount, change }.
+change is exactly currentCount minus previousCount: a signed task count, not
+a percentage or percentage-point difference. Both sides use their due-week
+tasks and current persisted statuses, not historical end-of-week snapshots.
+Empty weeks are known zero counts. Only a previous week outside the supported
+calendar range has null dates, previousCount and change. Current counts match
+statistics.statuses; prior totals/Completed match trend[3]. The existing
+protected transaction and role/child access checks apply to both weeks.
+
+    npm.cmd test -- --runTestsByPath tests/statistics.comparison.test.js
