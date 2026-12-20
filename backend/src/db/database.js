@@ -20,7 +20,8 @@ function createDatabase(filename = ':memory:') {
       '009_create_observations.sql',
       '010_create_document_sharing_settings.sql',
       '011_create_child_login_codes.sql',
-      '012_create_ai_suggestion_dismissals.sql'
+      '012_create_ai_suggestion_dismissals.sql',
+      '013_create_ai_feedback.sql'
     ];
 
     db.transaction(() => {
