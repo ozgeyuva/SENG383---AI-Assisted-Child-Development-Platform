@@ -78,6 +78,15 @@
 .ai-summary-card .ai-summary-badge { justify-self: start; padding: 4px 8px; border-radius: 12px; background: #e6f3ee; color: #207c6c; font-size: 11px; font-weight: 600; }
 .ai-summary-card .ai-summary-text { white-space: pre-line; }
 .ai-summary-card .ai-summary-disclaimer { font-size: 11px; }
+.ai-summary-card .ai-summary-feedback { display: grid; gap: 9px; min-width: 0; }
+.ai-summary-card .ai-feedback-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ai-summary-card .ai-feedback-actions button { min-height: 32px; padding: 7px 8px; font-size: 11px; }
+.ai-summary-card .ai-feedback-helpful { border-color: #268779; background: #268779; color: #fff; }
+.ai-summary-card .ai-feedback-helpful:hover:enabled { background: #207c6c; }
+.ai-summary-card .ai-feedback-incorrect { border-color: #e04b23; background: #fff2eb; color: #cf431d; }
+.ai-summary-card .ai-feedback-incorrect:hover:enabled { background: #ffe7da; }
+.ai-summary-card .ai-feedback-actions button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 2px; }
+.ai-summary-card .ai-feedback-helpful[aria-pressed="true"] { outline-color: #207c6c; }
 .ai-summary-card .ai-review-guidance {
   display: grid;
   gap: 8px;
