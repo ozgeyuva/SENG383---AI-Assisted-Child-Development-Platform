@@ -45,6 +45,21 @@ function validTrend(statistics) {
   }) && trend[4].totalTasks === statistics.totalTasks && trend[4].completedTasks === statistics.completedTasks && trend[4].completionRate === statistics.completionRate
 }
 
+function validComparison(statistics) {
+  const comparison = statistics?.comparison
+  const start = moveStatisticsWeek(statistics.weekStart, -1)
+  const statuses = comparison?.statuses
+  if (!comparison || comparison.weekStart !== start || comparison.weekEnd !== (start ? statisticsWeek(start).weekEnd : null) ||
+    !Array.isArray(statuses) || statuses.length !== 3 || new Set(statuses.map(item => item?.status)).size !== 3) return false
+  if (!statuses.every(item => {
+    const current = statistics.statuses.find(row => row.status === item?.status)
+    return current && item.currentCount === current.count && (start ? Number.isSafeInteger(item.previousCount) && item.previousCount >= 0 &&
+      Number.isSafeInteger(item.change) && item.change === item.currentCount - item.previousCount : item.previousCount === null && item.change === null)
+  })) return false
+  return !start || (statuses.reduce((sum, item) => sum + item.previousCount, 0) === statistics.trend[3].totalTasks &&
+    statuses.find(item => item.status === 'Completed').previousCount === statistics.trend[3].completedTasks)
+}
+
 export default function useWeeklyStatistics(childId, weekStart, token) {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState(null)
@@ -62,7 +77,7 @@ export default function useWeeklyStatistics(childId, weekStart, token) {
         const data = await response.json()
         const statistics = data.statistics
         if (!response.ok || statistics?.childId !== childId || statistics?.weekStart !== weekStart ||
-          statistics?.weekEnd !== statisticsWeek(weekStart)?.weekEnd || !validMetrics(statistics) || !validCategories(statistics) || !validStatuses(statistics) || !validDaily(statistics) || !validTrend(statistics)) throw new Error('Invalid statistics response')
+          statistics?.weekEnd !== statisticsWeek(weekStart)?.weekEnd || !validMetrics(statistics) || !validCategories(statistics) || !validStatuses(statistics) || !validDaily(statistics) || !validTrend(statistics) || !validComparison(statistics)) throw new Error('Invalid statistics response')
         if (active && !controller.signal.aborted) setResult({ key, statistics, error: '' })
       } catch {
         if (active) setResult({ key, statistics: null, error: 'Could not load statistics. Please try again.' })

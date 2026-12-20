@@ -1,11 +1,17 @@
 const order = ['Completed', 'In Progress', 'Not Started']
 const percentageText = item => !item ? '—' : item.percentage === null ? 'N/A' : item.percentage + '%'
 
+export function StatusChange({ statistics, status }) {
+  const item = statistics?.comparison?.statuses.find(item => item.status === status)
+  return <small>{!item ? '—' : item.change === null ? 'N/A from last week' :
+    (item.change > 0 ? '+' : '') + item.change + ' from last week'}</small>
+}
+
 export function StatusMetric({ statistics, status }) {
   const item = statistics?.statuses.find(item => item.status === status)
   return <section className="statistics-metric" aria-label={status}>
     <span>{status}</span><strong>{item?.count ?? '—'}</strong>
-    <small>{item ? percentageText(item) + (item.percentage === null ? '' : ' of tasks') : 'Tasks due this week'}</small>
+    <StatusChange statistics={statistics} status={status} />
     <span className={'statistics-dots' + (status === 'Not Started' ? ' unstarted' : '')} aria-hidden="true" />
   </section>
 }

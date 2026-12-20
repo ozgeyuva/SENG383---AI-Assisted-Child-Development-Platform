@@ -7,5 +7,9 @@ export function withHistory(statistics) {
     return { ...statisticsWeek(start), totalTasks: index === 4 ? statistics.totalTasks : 0,
       completedTasks: index === 4 ? statistics.completedTasks : 0, completionRate: index === 4 ? statistics.completionRate : null }
   })
-  return { ...statistics, trend }
+  const previous = trend[3]
+  const comparison = { weekStart: previous.weekStart, weekEnd: previous.weekEnd,
+    statuses: statistics.statuses.map(item => ({ status: item.status, currentCount: item.count,
+      previousCount: previous.weekStart ? 0 : null, change: previous.weekStart ? item.count : null })) }
+  return { ...statistics, trend, comparison }
 }

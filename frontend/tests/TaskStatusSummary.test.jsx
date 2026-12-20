@@ -36,12 +36,12 @@ test('empty weeks retain zero counts with N/A percentages and a neutral ring', (
   expect(document.querySelector('.statistics-status-donut')).toHaveAttribute('data-empty', 'true')
 })
 
-test('summary cards show current counts and percentages without inventing previous-week comparisons', () => {
+test('summary cards show current counts and signed previous-week changes', () => {
   render(<><StatusMetric statistics={statistics} status="In Progress" /><StatusMetric statistics={statistics} status="Not Started" /></>)
   for (const status of ['In Progress', 'Not Started']) {
     const card = screen.getByRole('region', { name: status })
     expect(within(card).getByText('1')).toBeInTheDocument()
-    expect(within(card).getByText('33% of tasks')).toBeInTheDocument()
+    expect(within(card).getByText('+1 from last week')).toBeInTheDocument()
   }
 })
 

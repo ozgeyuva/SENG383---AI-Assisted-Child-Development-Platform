@@ -66,7 +66,7 @@ test.each(['forbidden', 'invalid JSON', 'wrong child', 'wrong week'])('failed re
   vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(failed).mockResolvedValueOnce(ok(summary())))
   render(<StatisticsPage child={child} token="token" />)
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not load statistics.')
-  expect(within(screen.getByRole('region', { name: 'Completed Tasks' })).getByText('—')).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'Completed Tasks' })).getByText('—', { selector: 'strong' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Retry statistics' }))
   await screen.findByText(/Statistics loaded for Theo/)
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
