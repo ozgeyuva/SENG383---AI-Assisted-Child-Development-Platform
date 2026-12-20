@@ -59,5 +59,14 @@ function weeklyCompletionTrend(rows, weeks) {
   });
 }
 
+function weeklyStatusComparison(current, previous, week) {
+  return { weekStart: week?.weekStart ?? null, weekEnd: week?.weekEnd ?? null,
+    statuses: current.map(item => {
+      const previousCount = week ? previous.find(row => row.status === item.status)?.count ?? 0 : null;
+      return { status: item.status, currentCount: item.count, previousCount,
+        change: previousCount === null ? null : item.count - previousCount };
+    }) };
+}
+
 module.exports = { parseStatisticsWeek, weeklyCompletionRate, weeklyStatusDistribution, weeklyDailyCompletion,
-  shiftStatisticsWeek, statisticsTrendWeeks, weeklyCompletionTrend };
+  shiftStatisticsWeek, statisticsTrendWeeks, weeklyCompletionTrend, weeklyStatusComparison };
