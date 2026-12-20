@@ -1,7 +1,7 @@
 const express = require('express');
 const { createRequireAuth } = require('../middleware/auth');
 const { createRequireRole } = require('../middleware/access');
-const { parseStatisticsWeek, weeklyCompletionRate, weeklyStatusDistribution, weeklyDailyCompletion } = require('../statistics');
+const { parseStatisticsWeek, weeklyCompletionRate, weeklyStatusDistribution, weeklyDailyCompletion, statisticsTrendWeeks, weeklyCompletionTrend } = require('../statistics');
 const { getWeeklyTaskCounts, getWeeklyCategoryCounts, getWeeklyStatusCounts, getDailyTaskCounts } = require('../db/statistics');
 
 function createStatisticsRouter(db, options = {}) {
@@ -17,8 +17,11 @@ function createStatisticsRouter(db, options = {}) {
     const categories = getWeeklyCategoryCounts(db, childId, week.weekStart, week.weekEnd)
       .map(counts => ({ ...counts, completionRate: weeklyCompletionRate(counts) }));
     const statuses = weeklyStatusDistribution(getWeeklyStatusCounts(db, childId, week.weekStart, week.weekEnd), counts.totalTasks);
-    const daily = weeklyDailyCompletion(getDailyTaskCounts(db, childId, week.weekStart, week.weekEnd), week.weekStart);
-    return { childId, ...week, ...counts, completionRate: weeklyCompletionRate(counts), categories, statuses, daily };
+    const weeks = statisticsTrendWeeks(week.weekStart);
+    const rows = getDailyTaskCounts(db, childId, weeks.find(Boolean).weekStart, week.weekEnd);
+    const daily = weeklyDailyCompletion(rows, week.weekStart);
+    const trend = weeklyCompletionTrend(rows, weeks);
+    return { childId, ...week, ...counts, completionRate: weeklyCompletionRate(counts), categories, statuses, daily, trend };
   });
 
   router.get('/weekly', (req, res, next) => {
