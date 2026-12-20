@@ -45,3 +45,20 @@ children, lost permissions, another user's summary and missing summaries return
 Run `npm test -- --runTestsByPath tests/ai.feedback.test.js
 tests/ai.summaries.test.js tests/aiFeedback.database.test.js` as one command from
 backend. Tests use synthetic records and mock AI providers.
+
+## Interface — KAN-202
+
+Parent and Specialist summaries include the SRS Figure 15 Helpful/Incorrect
+button pair below the generated text, using the existing card typography,
+green fill and orange outline. Controls appear only for successful summaries
+with a server-issued identity, not during loading, empty weeks or errors.
+
+Sending disables both buttons. A successful response marks the saved choice;
+changing it updates the existing feedback. Network/server errors show a retry
+option without falsely marking a choice as saved. Expired sessions or lost
+access show an explicit message. Requests time out after 20 seconds and are
+cancelled when changing summary, child or session. New summaries start unrated.
+
+From frontend: `npm test`, `npm run lint`, `npm run build`.
+Browser acceptance: `npx playwright test ai.e2e.js --workers=1` with synthetic
+accounts and the mock provider. No live Gemini call is needed for feedback.

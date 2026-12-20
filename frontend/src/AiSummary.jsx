@@ -5,6 +5,7 @@ import AiSummarySources from './AiSummarySources.jsx'
 import AiReviewGuidance from './AiReviewGuidance.jsx'
 import AiPersistedSuggestions from './AiPersistedSuggestions.jsx'
 import AiTaskReview from './AiTaskReview.jsx'
+import AiSummaryFeedback from './AiSummaryFeedback.jsx'
 import './AiSummary.css'
 
 const failureMessage = 'The AI summary could not be generated. Please try again.'
@@ -233,6 +234,10 @@ function SummaryForm({ child, token, userId, onApplySuggestion, onSaveSuggestion
               <p className="ai-summary-disclaimer">{result.summary.disclaimer}</p>
             )}
           </div>
+          {Number.isSafeInteger(result.summary.id) && result.summary.id > 0 &&
+            ['parent', 'specialist'].includes(result.summary.audience) && (
+              <AiSummaryFeedback key={result.summary.id} summaryId={result.summary.id} token={token} />
+          )}
           <AiSummarySources
             sources={result.summary.sources}
             childId={child.id}
