@@ -45,7 +45,7 @@ week with no completed tasks returns 0; an empty week returns null, for the
 future UI to display N/A. This avoids division by zero without pretending an
 empty week is zero percent. Existing task creation/Start/Complete updates are
 reflected in the next request; completion timestamps do not select the week.
-Monthly aggregation remains a separate increment.
+Calendar-month aggregation is documented in [monthly statistics](monthly-statistics.md).
 
 Example:
 
@@ -72,9 +72,8 @@ list supply the statistics selection. Both dashboards now expose Statistics.
 The shared StatisticsPage uses Figure 14 (docs/img/figure-14.png): the progress
 heading, week controls, four summary cards, left subject/overview/daily panels
 and right weekly trend panel. Existing application navigation is reused.
-Unsupported metric/chart panels display neutral no-data states rather than
-mock values; their calculations belong to the later M7 tickets. Month remains
-disabled until the optional monthly feature is implemented.
+Panels use real API metrics rather than mock values. KAN-191 also enables the
+SRS Week/Month toggle and reuses this layout for calendar-month statistics.
 
 The date picker accepts any day and selects its Monday–Sunday week. Arrows
 move exactly one week, including year/leap/DST boundaries. The current local
