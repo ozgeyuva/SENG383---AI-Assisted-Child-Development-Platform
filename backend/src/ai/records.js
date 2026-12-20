@@ -2,11 +2,26 @@ const { getAccessibleDocument } = require('../db/documentAccess');
 
 function collectAccessibleRecords(db, { childId, userId, weekStart, weekEnd }) {
     const tasks = db.prepare(`
-        SELECT id, title, description, category, due_date, status
+        SELECT tasks.id, tasks.title, tasks.description, tasks.category,
+               tasks.due_date, tasks.status
         FROM tasks
-        WHERE child_id = ? AND due_date BETWEEN ? AND ?
-        ORDER BY due_date, id
-    `).all(childId, weekStart, weekEnd).map(task => ({
+        JOIN children ON children.id = tasks.child_id
+        JOIN users AS account ON account.id = @userId
+        WHERE tasks.child_id = @childId
+          AND tasks.due_date BETWEEN @weekStart AND @weekEnd
+          AND (
+            (account.role = 'parent' AND children.parent_id = account.id)
+            OR (
+              account.role = 'specialist' AND tasks.assigned_by = account.id
+              AND EXISTS (
+                SELECT 1 FROM child_specialist_links AS links
+                WHERE links.child_id = tasks.child_id
+                  AND links.specialist_id = account.id
+              )
+            )
+          )
+        ORDER BY tasks.due_date, tasks.id
+    `).all({ userId, childId, weekStart, weekEnd }).map(task => ({
         type: 'task',
         id: task.id,
         date: task.due_date,
