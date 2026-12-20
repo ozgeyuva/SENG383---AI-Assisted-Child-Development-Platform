@@ -45,7 +45,7 @@ week with no completed tasks returns 0; an empty week returns null, for the
 future UI to display N/A. This avoids division by zero without pretending an
 empty week is zero percent. Existing task creation/Start/Complete updates are
 reflected in the next request; completion timestamps do not select the week.
-Trend/monthly fields remain separate increments.
+Monthly aggregation remains a separate increment.
 
 Example:
 
@@ -99,8 +99,8 @@ The browser does not independently recalculate or re-round the percentage.
 Zero percent and 100 percent remain valid; a null rate for an empty week is
 shown as N/A. Loading/error states show a neutral dash, never an old value.
 Malformed counts, non-integer/out-of-range rates and responses for another
-child/week are rejected and can be retried. The weekly trend panel remains
-unpopulated until its M7 aggregation work is complete.
+child/week are rejected and can be retried. The weekly trend and previous-week
+changes are described in the later sections below.
 
 The synthetic browser scenarios cover owner-parent and linked-specialist
 navigation, tasks completed through a real child-code session, rounded weekly
@@ -191,7 +191,7 @@ count/total proportions so independent rounding cannot leave a spurious gap.
 Empty weeks show a neutral ring, total 0, status counts 0 and N/A percentages.
 Loading/error states retain dashes and hide previous data. Missing, duplicate,
 unknown or inconsistent status distributions produce retry, not a misleading
-chart. Previous-week deltas remain KAN-189/190 and are not fabricated.
+chart. Previous-week changes are supplied by KAN-189/190 below.
 
     npm.cmd test -- tests/TaskStatusSummary.test.jsx tests/CategoryCompletion.test.jsx
     npx.cmd playwright test statistics.e2e.js --workers=1
@@ -277,3 +277,12 @@ statistics.statuses; prior totals/Completed match trend[3]. The existing
 protected transaction and role/child access checks apply to both weeks.
 
     npm.cmd test -- --runTestsByPath tests/statistics.comparison.test.js
+
+KAN-189 shows the signed changes in the Completed Tasks, In Progress and Not
+Started summary cards, as in Figure 14: +3, -2 or 0 from last week. These are
+counts; current status percentages remain in Tasks Overview. Calendar-boundary
+unavailable comparisons show N/A; loading/errors show dashes and clear old
+values. The frontend validates the previous period, status identities, current
+counts, prior-week totals and each subtraction before displaying changes.
+
+    npm.cmd test -- tests/StatusChange.test.jsx

@@ -3,7 +3,7 @@ import TaskIcon from './TaskIcon'
 import useWeeklyStatistics from './useWeeklyStatistics'
 import WeeklyCompletionCard from './WeeklyCompletionCard'
 import CategoryCompletion from './CategoryCompletion'
-import TaskStatusSummary, { StatusMetric } from './TaskStatusSummary'
+import TaskStatusSummary, { StatusMetric, StatusChange } from './TaskStatusSummary'
 import DailyCompletionChart from './DailyCompletionChart'
 import WeeklyCompletionTrend from './WeeklyCompletionTrend'
 import { currentStatisticsWeek, moveStatisticsWeek, statisticsWeek, statisticsWeekLabel } from './statisticsWeek'
@@ -39,7 +39,7 @@ export default function StatisticsPage({ child, token, childPicker }) {
       {!loading && !error && statistics && <p className="sr-only" role="status">Statistics loaded for {child.first_name}, {statisticsWeekLabel(weekStart)}.</p>}
       <div className="statistics-summary" aria-busy={loading}>
         <WeeklyCompletionCard statistics={statistics} />
-        <section className="statistics-metric" aria-label="Completed Tasks"><span>Completed Tasks</span><strong>{statistics?.completedTasks ?? '—'}</strong><small>Tasks due this week</small><span className="statistics-metric-icon"><TaskIcon name="chart" size={28} /></span></section>
+        <section className="statistics-metric" aria-label="Completed Tasks"><span>Completed Tasks</span><strong>{statistics?.completedTasks ?? '—'}</strong><StatusChange statistics={statistics} status="Completed" /><span className="statistics-metric-icon"><TaskIcon name="chart" size={28} /></span></section>
         <StatusMetric statistics={statistics} status="In Progress" />
         <StatusMetric statistics={statistics} status="Not Started" />
       </div>
