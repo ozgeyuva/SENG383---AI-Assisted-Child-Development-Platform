@@ -5,6 +5,7 @@ import '@testing-library/jest-dom/vitest'
 import StatisticsPage from '../src/StatisticsPage'
 import App from '../src/App'
 import { currentStatisticsWeek, statisticsWeek, statisticsDates } from '../src/statisticsWeek'
+import { withHistory } from './helpers/statisticsHistory'
 
 const child = { id: 10, first_name: 'Theo', last_name: 'Smith', grade: '4' }
 const other = { id: 11, first_name: 'Emma', last_name: 'Johnson', grade: '3' }
@@ -12,7 +13,7 @@ const week = currentStatisticsWeek()
 const ok = statistics => ({ ok: true, json: async () => ({ statistics }) })
 const summary = (childId = child.id, weekStart = week, fields = {}) => {
   const statistics = { childId, ...statisticsWeek(weekStart), totalTasks: 3, completedTasks: 2, completionRate: 67, ...fields }
-  return { ...statistics, daily: fields.daily ?? statisticsDates(weekStart).map((date, index) => ({ date,
+  return withHistory({ ...statistics, daily: fields.daily ?? statisticsDates(weekStart).map((date, index) => ({ date,
     totalTasks: index === 0 ? statistics.totalTasks : 0, completedTasks: index === 0 ? statistics.completedTasks : 0,
     completionRate: index === 0 ? statistics.completionRate : null,
   })), statuses: fields.statuses ?? [
@@ -22,7 +23,7 @@ const summary = (childId = child.id, weekStart = week, fields = {}) => {
   ], categories: fields.categories ?? ['Academic', 'Extracurricular', 'Health'].map((category, index) => ({ category,
     totalTasks: index === 0 ? statistics.totalTasks : 0, completedTasks: index === 0 ? statistics.completedTasks : 0,
     completionRate: index === 0 ? statistics.completionRate : null,
-  })) }
+  })) })
 }
 const fromUrl = url => { const params = new URL(url, 'http://test').searchParams; return summary(Number(params.get('childId')), params.get('weekStart')) }
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers() })

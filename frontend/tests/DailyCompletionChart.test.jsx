@@ -4,6 +4,7 @@ import '@testing-library/jest-dom/vitest'
 import DailyCompletionChart from '../src/DailyCompletionChart'
 import StatisticsPage from '../src/StatisticsPage'
 import { currentStatisticsWeek, statisticsWeek, statisticsDates } from '../src/statisticsWeek'
+import { withHistory } from './helpers/statisticsHistory'
 
 const chartData = { totalTasks: 13, daily: [
   { date: '2025-12-29', totalTasks: 1, completedTasks: 1, completionRate: 100 },
@@ -55,8 +56,8 @@ test.each(['missing dates', 'wrong order', 'wrong total', 'invalid empty rate', 
   if (type === 'wrong total') daily[0] = { ...daily[0], totalTasks: 1, completionRate: 0 }
   if (type === 'invalid empty rate') daily[0].completionRate = 0
   if (type === 'wrong week') daily[0].date = '2000-01-03'
-  const statistics = { childId: 10, ...statisticsWeek(week), totalTasks: 0, completedTasks: 0, completionRate: null,
-    categories: [], statuses: ['Not Started', 'In Progress', 'Completed'].map(status => ({ status, count: 0, percentage: null })), daily }
+  const statistics = withHistory({ childId: 10, ...statisticsWeek(week), totalTasks: 0, completedTasks: 0, completionRate: null,
+    categories: [], statuses: ['Not Started', 'In Progress', 'Completed'].map(status => ({ status, count: 0, percentage: null })), daily })
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ statistics }) }))
   render(<StatisticsPage child={{ id: 10, first_name: 'Theo' }} token="token" />)
   await screen.findByRole('alert')

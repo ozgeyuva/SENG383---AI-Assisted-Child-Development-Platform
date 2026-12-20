@@ -254,3 +254,12 @@ one query and is reused for the daily chart and history. Authorization and all
 reads remain in the same transaction. No endpoint, table or index is added.
 
     npm.cmd test -- --runTestsByPath tests/statistics.trend.test.js
+
+KAN-187 renders the SRS Weekly Completion Trend bar chart with gray preceding
+weeks and the selected week in teal. Percentage labels, 0–100% grid lines,
+date labels, tooltips and accessible text details use API values. Empty weeks
+show N/A without a bar; real zero rates remain 0%. Loading/error states remove
+the old chart. Five ordered ranges and selected-week count/rate consistency
+are validated before rendering. No chart dependency is introduced.
+
+    npm.cmd test -- tests/WeeklyCompletionTrend.test.jsx
