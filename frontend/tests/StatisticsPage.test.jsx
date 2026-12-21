@@ -5,6 +5,7 @@ import '@testing-library/jest-dom/vitest'
 import StatisticsPage from '../src/StatisticsPage'
 import App from '../src/App'
 import { currentStatisticsWeek, statisticsWeek, statisticsDates } from '../src/statisticsWeek'
+import { withHistory } from './helpers/statisticsHistory'
 
 const child = { id: 10, first_name: 'Theo', last_name: 'Smith', grade: '4' }
 const other = { id: 11, first_name: 'Emma', last_name: 'Johnson', grade: '3' }
@@ -12,7 +13,7 @@ const week = currentStatisticsWeek()
 const ok = statistics => ({ ok: true, json: async () => ({ statistics }) })
 const summary = (childId = child.id, weekStart = week, fields = {}) => {
   const statistics = { childId, ...statisticsWeek(weekStart), totalTasks: 3, completedTasks: 2, completionRate: 67, ...fields }
-  return { ...statistics, daily: fields.daily ?? statisticsDates(weekStart).map((date, index) => ({ date,
+  return withHistory({ ...statistics, daily: fields.daily ?? statisticsDates(weekStart).map((date, index) => ({ date,
     totalTasks: index === 0 ? statistics.totalTasks : 0, completedTasks: index === 0 ? statistics.completedTasks : 0,
     completionRate: index === 0 ? statistics.completionRate : null,
   })), statuses: fields.statuses ?? [
@@ -22,7 +23,7 @@ const summary = (childId = child.id, weekStart = week, fields = {}) => {
   ], categories: fields.categories ?? ['Academic', 'Extracurricular', 'Health'].map((category, index) => ({ category,
     totalTasks: index === 0 ? statistics.totalTasks : 0, completedTasks: index === 0 ? statistics.completedTasks : 0,
     completionRate: index === 0 ? statistics.completionRate : null,
-  })) }
+  })) })
 }
 const fromUrl = url => { const params = new URL(url, 'http://test').searchParams; return summary(Number(params.get('childId')), params.get('weekStart')) }
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers() })
@@ -42,7 +43,7 @@ test('selects the current week, sends the child session and navigates Monday-to-
   expect(screen.getByLabelText('Select statistics week')).toHaveValue('2026-01-05')
   await userEvent.click(screen.getByRole('button', { name: 'Previous statistics week' }))
   await screen.findByText(/Statistics loaded for Theo, Dec 29, 2025/)
-  expect(screen.getByRole('button', { name: 'Month', exact: true })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Month', exact: true })).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('hides previous child data immediately and ignores a late response after selection changes', async () => {
@@ -65,7 +66,7 @@ test.each(['forbidden', 'invalid JSON', 'wrong child', 'wrong week'])('failed re
   vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(failed).mockResolvedValueOnce(ok(summary())))
   render(<StatisticsPage child={child} token="token" />)
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not load statistics.')
-  expect(within(screen.getByRole('region', { name: 'Completed Tasks' })).getByText('—')).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'Completed Tasks' })).getByText('—', { selector: 'strong' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Retry statistics' }))
   await screen.findByText(/Statistics loaded for Theo/)
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()

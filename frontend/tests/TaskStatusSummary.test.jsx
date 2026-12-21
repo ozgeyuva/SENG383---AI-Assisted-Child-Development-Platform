@@ -4,15 +4,16 @@ import '@testing-library/jest-dom/vitest'
 import TaskStatusSummary, { StatusMetric } from '../src/TaskStatusSummary'
 import StatisticsPage from '../src/StatisticsPage'
 import { currentStatisticsWeek, statisticsWeek, statisticsDates } from '../src/statisticsWeek'
+import { withHistory } from './helpers/statisticsHistory'
 
 const statuses = [
   { status: 'Not Started', count: 1, percentage: 33 },
   { status: 'In Progress', count: 1, percentage: 33 },
   { status: 'Completed', count: 1, percentage: 33 },
 ]
-const statistics = { childId: 10, ...statisticsWeek(currentStatisticsWeek()), totalTasks: 3, completedTasks: 1, completionRate: 33, statuses,
+const statistics = withHistory({ childId: 10, ...statisticsWeek(currentStatisticsWeek()), totalTasks: 3, completedTasks: 1, completionRate: 33, statuses,
   daily: statisticsDates(currentStatisticsWeek()).map((date, index) => ({ date, totalTasks: index === 0 ? 3 : 0, completedTasks: index === 0 ? 1 : 0, completionRate: index === 0 ? 33 : null })),
-  categories: [{ category: 'Academic', totalTasks: 3, completedTasks: 1, completionRate: 33 }] }
+  categories: [{ category: 'Academic', totalTasks: 3, completedTasks: 1, completionRate: 33 }] })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 test('shows each status count and server percentage, while the donut uses exact count proportions', () => {
@@ -35,12 +36,12 @@ test('empty weeks retain zero counts with N/A percentages and a neutral ring', (
   expect(document.querySelector('.statistics-status-donut')).toHaveAttribute('data-empty', 'true')
 })
 
-test('summary cards show current counts and percentages without inventing previous-week comparisons', () => {
+test('summary cards show current counts and signed previous-week changes', () => {
   render(<><StatusMetric statistics={statistics} status="In Progress" /><StatusMetric statistics={statistics} status="Not Started" /></>)
   for (const status of ['In Progress', 'Not Started']) {
     const card = screen.getByRole('region', { name: status })
     expect(within(card).getByText('1')).toBeInTheDocument()
-    expect(within(card).getByText('33% of tasks')).toBeInTheDocument()
+    expect(within(card).getByText('+1 from last week')).toBeInTheDocument()
   }
 })
 

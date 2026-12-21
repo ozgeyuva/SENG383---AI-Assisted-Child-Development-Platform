@@ -6,6 +6,7 @@ const { buildPrompt } = require('../ai/prompts');
 const { applyOutputRules, disclaimer } = require('../ai/safety');
 const { createAiProvider } = require('../ai/providers');
 const { availableCards, visibleCards } = require('../ai/suggestions');
+const { saveAiSummary, findAiSummary, saveAiFeedback } = require('../db/aiFeedback');
 const failureMessage = 'The AI summary could not be generated. Please try again.';
 
 function parseMonday(value) {
@@ -43,8 +44,15 @@ function createAiRouter(db, options = {}) {
         createRequireAuth(options),
         createRequireRole(db, ['parent', 'specialist'])
     );
+    router.use((req, res, next) => {
+        res.set('Cache-Control', 'no-store');
+        next();
+    });
 
     function canAccessChild(childId, { userId, role }) {
+        const account = db.prepare('SELECT role FROM users WHERE id = ?').get(userId);
+        if (account?.role !== role) return false;
+
         const query = role === 'parent'
             ? 'SELECT 1 FROM children WHERE id = ? AND parent_id = ?'
             : 'SELECT 1 FROM child_specialist_links WHERE child_id = ? AND specialist_id = ?';
@@ -52,7 +60,44 @@ function createAiRouter(db, options = {}) {
         return Boolean(db.prepare(query).get(childId, userId));
     }
 
-        router.post('/suggestions/dismiss', createRequireRole(db, ['parent']), (req, res) => {
+    router.post('/summaries/:summaryId/feedback', (req, res, next) => {
+        const summaryId = Number(req.params.summaryId);
+        const { rating } = req.body || {};
+        if (!/^[1-9]\d*$/.test(req.params.summaryId) || !Number.isSafeInteger(summaryId)) {
+            return res.status(400).json({ error: 'Invalid summary ID.' });
+        }
+        if (!['helpful', 'incorrect'].includes(rating)) {
+            return res.status(400).json({ error: 'Choose Helpful or Incorrect.', field: 'rating' });
+        }
+
+        try {
+            // Check current access and save synchronously in the same transaction.
+            const feedback = db.transaction(() => {
+                const summary = findAiSummary(db, summaryId, req.auth.userId);
+                if (!summary || summary.audience !== req.auth.role ||
+                    !canAccessChild(summary.child_id, req.auth)) return null;
+
+                const week = parseMonday(summary.week_start);
+                const records = collectAccessibleRecords(db, {
+                    childId: summary.child_id, userId: req.auth.userId, ...week
+                });
+                const accessible = new Set(records.map(({ type, id }) => `${type}:${id}`));
+                const sources = JSON.parse(summary.sources_json);
+                if (!sources.every(({ type, id }) => accessible.has(`${type}:${id}`))) return null;
+
+                return saveAiFeedback(db, { summaryId, userId: req.auth.userId, rating });
+            }).immediate();
+
+            if (!feedback) {
+                return res.status(403).json({ error: 'AI summary is not accessible.' });
+            }
+            return res.json({ feedback });
+        } catch (error) {
+            return next(error);
+        }
+    });
+
+    router.post('/suggestions/dismiss', createRequireRole(db, ['parent']), (req, res) => {
         const {
             child_id: childId,
             week_start: start,
@@ -191,10 +236,16 @@ function createAiRouter(db, options = {}) {
                     output.suggestions.some(item => item?.id === card.id)
                 )
                 : suggestions;
+            const sources = records.map(({ type, id, date, title }) => ({ type, id, date, title }));
+            const summaryId = saveAiSummary(db, {
+                userId, childId, audience: role, weekStart: week.weekStart,
+                text: checked.text, sources
+            });
             return res.json({
                 ...base,
                 status: 'ok',
                 summary: {
+                    id: summaryId,
                     ai_generated: true,
                     audience: role,
                     provider: provider.name,
@@ -206,7 +257,7 @@ function createAiRouter(db, options = {}) {
                             db, userId, childId, week.weekStart, cards
                         )
                     }),
-                    sources: records.map(({ type, id, date, title }) => ({ type, id, date, title }))
+                    sources
                 }
             });
         } catch (error) {

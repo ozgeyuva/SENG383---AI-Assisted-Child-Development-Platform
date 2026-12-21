@@ -15,7 +15,7 @@ parameters return 400 with a field name; missing/invalid/expired sessions and
 missing accounts return 401. Disallowed stored roles return 403.
 
 The response is { statistics: { childId, weekStart, weekEnd, totalTasks,
-completedTasks, completionRate, categories, statuses, daily } }. weekEnd is the inclusive Sunday. Responses use no-store.
+completedTasks, completionRate, categories, statuses, daily, trend, comparison } }. weekEnd is the inclusive Sunday. Responses use no-store.
 Authorization and the protected read run in one SQLite transaction.
 
 M7 describes statistics for an accessible child, across all of that child's
@@ -45,7 +45,7 @@ week with no completed tasks returns 0; an empty week returns null, for the
 future UI to display N/A. This avoids division by zero without pretending an
 empty week is zero percent. Existing task creation/Start/Complete updates are
 reflected in the next request; completion timestamps do not select the week.
-Trend/monthly fields remain separate increments.
+Calendar-month aggregation is documented in [monthly statistics](monthly-statistics.md).
 
 Example:
 
@@ -72,9 +72,8 @@ list supply the statistics selection. Both dashboards now expose Statistics.
 The shared StatisticsPage uses Figure 14 (docs/img/figure-14.png): the progress
 heading, week controls, four summary cards, left subject/overview/daily panels
 and right weekly trend panel. Existing application navigation is reused.
-Unsupported metric/chart panels display neutral no-data states rather than
-mock values; their calculations belong to the later M7 tickets. Month remains
-disabled until the optional monthly feature is implemented.
+Panels use real API metrics rather than mock values. KAN-191 also enables the
+SRS Week/Month toggle and reuses this layout for calendar-month statistics.
 
 The date picker accepts any day and selects its Monday–Sunday week. Arrows
 move exactly one week, including year/leap/DST boundaries. The current local
@@ -99,8 +98,8 @@ The browser does not independently recalculate or re-round the percentage.
 Zero percent and 100 percent remain valid; a null rate for an empty week is
 shown as N/A. Loading/error states show a neutral dash, never an old value.
 Malformed counts, non-integer/out-of-range rates and responses for another
-child/week are rejected and can be retried. The weekly trend panel remains
-unpopulated until its M7 aggregation work is complete.
+child/week are rejected and can be retried. The weekly trend and previous-week
+changes are described in the later sections below.
 
 The synthetic browser scenarios cover owner-parent and linked-specialist
 navigation, tasks completed through a real child-code session, rounded weekly
@@ -191,7 +190,7 @@ count/total proportions so independent rounding cannot leave a spurious gap.
 Empty weeks show a neutral ring, total 0, status counts 0 and N/A percentages.
 Loading/error states retain dashes and hide previous data. Missing, duplicate,
 unknown or inconsistent status distributions produce retry, not a misleading
-chart. Previous-week deltas remain KAN-189/190 and are not fabricated.
+chart. Previous-week changes are supplied by KAN-189/190 below.
 
     npm.cmd test -- tests/TaskStatusSummary.test.jsx tests/CategoryCompletion.test.jsx
     npx.cmd playwright test statistics.e2e.js --workers=1
@@ -238,3 +237,51 @@ empty-week navigation, revoked access, desktop/mobile screenshots and layout.
 
     npm.cmd test -- tests/DailyCompletionChart.test.jsx
     npm.cmd run test:e2e:statistics
+
+## Five-week trend (KAN-188)
+
+statistics.trend contains five chronological { weekStart, weekEnd, totalTasks,
+completedTasks, completionRate } entries: four prior Monday–Sunday weeks and
+the selected week last. Each rate comes from that week's due tasks, not an
+average of daily percentages or completion timestamps. Empty weeks have zero
+counts and null rates. The final entry matches the selected-week metrics.
+At the calendar lower boundary, slots before year 0001 have null dates/counts/
+rate to distinguish unavailable history from an actual empty week.
+
+The existing child/date-indexed daily aggregation reads the 35-day window in
+one query and is reused for the daily chart and history. Authorization and all
+reads remain in the same transaction. No endpoint, table or index is added.
+
+    npm.cmd test -- --runTestsByPath tests/statistics.trend.test.js
+
+KAN-187 renders the SRS Weekly Completion Trend bar chart with gray preceding
+weeks and the selected week in teal. Percentage labels, 0–100% grid lines,
+date labels, tooltips and accessible text details use API values. Empty weeks
+show N/A without a bar; real zero rates remain 0%. Loading/error states remove
+the old chart. Five ordered ranges and selected-week count/rate consistency
+are validated before rendering. No chart dependency is introduced.
+
+    npm.cmd test -- tests/WeeklyCompletionTrend.test.jsx
+
+## Previous-week count changes (KAN-190)
+
+statistics.comparison contains the previous week's weekStart/weekEnd and three
+statuses entries with { status, currentCount, previousCount, change }.
+change is exactly currentCount minus previousCount: a signed task count, not
+a percentage or percentage-point difference. Both sides use their due-week
+tasks and current persisted statuses, not historical end-of-week snapshots.
+Empty weeks are known zero counts. Only a previous week outside the supported
+calendar range has null dates, previousCount and change. Current counts match
+statistics.statuses; prior totals/Completed match trend[3]. The existing
+protected transaction and role/child access checks apply to both weeks.
+
+    npm.cmd test -- --runTestsByPath tests/statistics.comparison.test.js
+
+KAN-189 shows the signed changes in the Completed Tasks, In Progress and Not
+Started summary cards, as in Figure 14: +3, -2 or 0 from last week. These are
+counts; current status percentages remain in Tasks Overview. Calendar-boundary
+unavailable comparisons show N/A; loading/errors show dashes and clear old
+values. The frontend validates the previous period, status identities, current
+counts, prior-week totals and each subtraction before displaying changes.
+
+    npm.cmd test -- tests/StatusChange.test.jsx

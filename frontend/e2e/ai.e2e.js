@@ -40,11 +40,24 @@ async function generate(page) {
   ).toBeVisible()
 }
 
+async function rateSummary(page, rating) {
+  const [saved] = await Promise.all([
+    page.waitForResponse(response => /\/api\/ai\/summaries\/\d+\/feedback$/.test(new URL(response.url()).pathname)
+      && response.request().method() === 'POST'),
+    page.getByRole('button', { name: rating === 'helpful' ? 'Helpful' : 'Incorrect', exact: true }).click(),
+  ])
+  expect(saved.status()).toBe(200)
+  expect((await saved.json()).feedback.rating).toBe(rating)
+  await expect(page.getByRole('button', { name: rating === 'helpful' ? 'Helpful' : 'Incorrect', exact: true }))
+    .toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('Feedback saved. Thank you.')).toBeVisible()
+}
+
 test('weekly AI summaries respect roles and remember dismissed suggestions', async ({
   page,
   browser,
   baseURL
-}) => {
+}, testInfo) => {
   const firstName = 'Deniz'
   const lastName = 'Summary-' + randomUUID().slice(0, 8)
 
@@ -124,6 +137,10 @@ test('weekly AI summaries respect roles and remember dismissed suggestions', asy
 
   await generate(page)
 
+  await rateSummary(page, 'helpful')
+  await rateSummary(page, 'incorrect')
+  await page.locator('.ai-summary-card').screenshot({ path: testInfo.outputPath('ai-feedback-parent.png') })
+
   await expect(
     page.locator('.ai-summary-text')
   ).toContainText('1 scheduled activit')
@@ -159,6 +176,8 @@ test('weekly AI summaries respect roles and remember dismissed suggestions', asy
 
     await generate(fresh)
 
+    await expect(fresh.getByRole('button', { name: 'Helpful', exact: true })).toHaveAttribute('aria-pressed', 'false')
+
     await expect(
       fresh.getByText('No suggestions are available for this week.')
     ).toBeVisible()
@@ -180,6 +199,8 @@ test('weekly AI summaries respect roles and remember dismissed suggestions', asy
     }).click()
 
     await generate(specialist)
+
+    await rateSummary(specialist, 'incorrect')
 
     await expect(
       specialist.locator('.ai-summary-text')

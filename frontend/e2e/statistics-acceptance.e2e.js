@@ -134,6 +134,8 @@ test('statistics reject foreign identities and invalid weeks; unlink clears prev
   await page.getByRole('button', { name: 'Next statistics week' }).click()
   await expect(page.getByRole('alert')).toContainText('Could not load statistics.')
   await expect(page.getByRole('img', { name: 'Daily task completion chart', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('img', { name: 'Weekly task completion trend', exact: true })).toHaveCount(0)
+  await expect(page.getByText('+1 from last week', { exact: true })).toHaveCount(0)
   await expect(completionCard(page).getByText('100%', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Completion Rate by Subject' }).getByRole('listitem')).toHaveCount(0)
   await expect(page.getByText('N/A', { exact: true })).toHaveCount(0)

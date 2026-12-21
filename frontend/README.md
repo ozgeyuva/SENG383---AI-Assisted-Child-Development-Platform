@@ -81,6 +81,11 @@ merging the KAN-122 PR so its API dependency is available.
 
 ## Statistics acceptance (KAN-178)
 
+Statistics now supports the SRS Week/Month toggle for parent and linked
+specialist sessions. Monthly mode uses calendar-month totals, category/status
+metrics, daily dates, monthly history and previous-month changes. See
+[monthly statistics](../docs/monthly-statistics.md) for its API and UI contract.
+
 Run `npm run test:e2e:statistics` to verify weekly/category statistics through
 real parent, linked-specialist and code-login child sessions. Tests include
 week boundaries, rounded rates, N/A versus zero percent, child isolation and
