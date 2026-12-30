@@ -1,72 +1,115 @@
-# Lumi · Project Management Plan
+# Project Management Plan (PMP)
 
-**Golden Trio** · SENG 383 Software Project III · Fall 2026
+**Golden Trio · Lumi · SENG 383 · Fall 2026**
 
-**Revision** 30 December 2026 · Delivery review against [main at 38886a8](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/commit/38886a8e31632d994c835ddde73ccb61c285f221)
+Updated 30 December 2026
 
-## PMP-1. Project and team
+## PMP-1. Project and Team
 
-Lumi helps parents and linked specialists coordinate a child's schedule, tasks, observations and documents. Children see their own work. Adults review progress through statistics and weekly AI summaries. The delivery scope is a local web application demonstrated with synthetic records.
+### Project and Jira Setup
 
-Jira project key **KAN** · [Project board](https://seng383.atlassian.net/jira/software/projects/KAN/boards/1) · [Requirements](SRS.md) · [Design](SDD.md) · [Pull requests](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pulls?q=is%3Apr+is%3Amerged)
+**Project in one sentence** — Lumi helps parents and linked specialists coordinate children's activities, tasks and observations and review weekly progress.
 
-### Team and responsibilities
+**Jira project key** — KAN
 
-All three members contributed to both the client and server. The examples below follow commit authorship and the files delivered through each PR. The person merging a PR may differ from the contributor.
+**Jira board link** — [AI-Assisted Child Development Platform](https://seng383.atlassian.net/jira/software/projects/KAN/boards/1)
 
-| Full-stack developer | Client work | Server, integration and testing |
+### Team and Roles
+
+| Name | Jira / GitHub username | Role |
 |---|---|---|
-| Halil İbrahim Koçak · [halilkocakk](https://github.com/halilkocakk) | Authentication and role screens, calendar, observation screens and suggestion dismissal | Authentication, events, observations, AI providers and safety checks, dismissal storage, Playwright and CI |
-| Özge Yuva · [ozgeyuva](https://github.com/ozgeyuva) | Child profiles, specialist links, documents, AI summary and review screens | Child and specialist APIs, document access, AI access checks and permission tests |
-| Hanzade Coşan · [hanzadecosan](https://github.com/hanzadecosan) | Child and specialist task screens, statistics and AI feedback | Child codes, task lifecycle, statistics, feedback storage and reviewed task validation |
+| Halil İbrahim Koçak | Halil İbrahim Koçak / [halilkocakk](https://github.com/halilkocakk) | Full-stack developer |
+| Özge Yuva | Özge Yuva / [ozgeyuva](https://github.com/ozgeyuva) | Full-stack developer |
+| Hanzade Coşan | Hanzade Coşan / [hanzadecosan](https://github.com/hanzadecosan) | Full-stack developer |
 
-## PMP-2. Plan and delivery by work package
+## PMP-2. Plan
 
-The original estimates come from the [planning baseline](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/blob/b8ef38ddacf3323fba940fba383e313eb59350b9/docs/PMP.md) updated in [#96](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/96). The two counts represent planned functional requirement tickets and subtasks. The owner and sprint columns preserve that plan. For example, M1 originally listed nine requirements. The [SRS](SRS.md) now also includes FR-M1-10 through FR-M1-13 for child login.
+### Work Packages (Epics)
 
-| Package | Planned owner | Sprint | FR + subtasks | Delivered work and evidence |
-|---|---|---|---|---|
-| M1 · Identity and profiles | Halil, Özge | 1–2 | 9 + 22 | Halil implemented registration, login and CI ([#2](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/2), [#4](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/4), [#22](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/22), [#34](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/34)). Özge delivered profiles and selection ([#7](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/7), [#9](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/9)). Hanzade added one-time child login ([#85](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/85)). |
-| M2 · Specialist access | Özge | 2 | 5 + 12 | Özge delivered linking, unlinking and access tests ([#36](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/36), [#38](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/38), [#47](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/47)), then removed stale document grants on unlink ([#59](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/59)). |
-| M3 · Schedule | Hanzade | 2 | 6 + 12 | Halil delivered the event API, weekly calendar, upcoming activities and read-only child flow ([#49](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/49), [#54](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/54), [#60](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/60), [#61](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/61)). |
-| M4 · Tasks | Hanzade | 1–2 | 7 + 17 | Hanzade delivered assignment, child completion and status verification ([#25](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/25), [#26](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/26), [#86](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/86), [#87](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/87), [#100](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/100)). |
-| M5 · Observations | Halil | 3 | 6 + 15 | Halil delivered the observation schema, access checks, editing, filtering and browser coverage ([#70](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/70), [#72](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/72), [#97](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/97)). |
-| M6 · Documents | Özge | 3 | 11 + 25 | Özge delivered upload, metadata, access control and browser tests ([#56](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/56), [#64](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/64), [#73](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/73), [#78](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/78), [#82](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/82)). |
-| M7 · Statistics | Hanzade | 3 | 9 + 20 | Hanzade delivered weekly statistics and acceptance flows ([#106](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/106), [#108](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/108), [#116](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/116)), then monthly views ([#128](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/128), [#129](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/129)). |
-| M8 · AI summaries | Halil | 3–4 | 10 + 22 | Halil delivered the adapter, mock tests, suggestions and Gemini fixes ([#97](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/97), [#120](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/120), [#121](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/121)). Özge delivered summary screens, sources, review and access checks ([#89](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/89), [#90](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/90), [#94](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/94), [#123](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/123)). Hanzade delivered feedback and assignment validation ([#130](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/130), [#131](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/131), [#132](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/132), [#133](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/133)). |
+The [original plan](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/blob/b8ef38ddacf3323fba940fba383e313eb59350b9/docs/PMP.md) provides planned owners and counts. Each total includes functional requirement (FR) tasks and their subtasks.
 
-**Scope changes.** M3 implementation moved to Halil. M8 crossed three existing responsibilities. The summary uses M2 and M6 permissions, while a parent-approved suggestion becomes an M4 task. These dependencies explain why the final work crossed the original ownership boundaries.
+| Epic | Owner | Number of tasks | Planned sprint(s) |
+|---|---|---|---|
+| M1 · KAN-7 · Registration, login and roles | Halil and Özge | 31 (9 FR + 22 subtasks) | 1–2 |
+| M2 · KAN-8 · Specialist access | Özge | 17 (5 + 12) | 2 |
+| M3 · KAN-9 · Weekly schedule | Hanzade | 18 (6 + 12) | 2 |
+| M4 · KAN-32 · Tasks | Hanzade | 24 (7 + 17) | 1–2 |
+| M5 · KAN-33 · Specialist entries | Halil | 21 (6 + 15) | 3 |
+| M6 · KAN-34 · Documents | Özge | 36 (11 + 25) | 3 |
+| M7 · KAN-35 · Weekly statistics | Hanzade | 29 (9 + 20) | 3 |
+| M8 · KAN-36 · Role-based AI summary | Halil | 32 (10 + 22) | 3–4 |
 
-### Sprint objectives
+[Initial Jira epic list, 27 October 2026](img/jira-epics-2026-10-27.png)
 
-| Sprint | Original objective | Evidence used to assess progress |
+### Sprint Plan
+
+| Sprint | Weeks | Sprint goal | Ends with |
+|---|---|---|---|
+| Sprint 1 | 3–6 | Connect React, Express and SQLite for login, child profiles and task creation. | Walking skeleton (v0.0), Week 6 |
+| Sprint 2 | 7–8/9 | Complete M1–M4 and run the first browser flow in CI. | Release v0.1, mid-term |
+| Sprint 3 | 9–10 | Integrate M5–M8, test three critical flows and reach 40% branch coverage. | Release v0.2, Week 10 |
+| Sprint 4 | 11–12 | Resolve defects, reach 60% branch coverage, verify all eight modules and prepare the demo. | Release v1.0, final |
+
+The version labels follow the course milestones. The reviews use dated Git snapshots because the mid-term and Week 10 board captures were unavailable. Status describes the planned scope visible in each snapshot. “Not started” means no implementation was found in that snapshot. Work on separate branches may have begun earlier.
+
+## PMP-3. Progress Review: Mid-term (v0.1)
+
+**Jira board screenshot** — Unavailable. The review uses the [16 November integration](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/tree/27e5029aa438a6cc458cab1b16d219e27f3b5d75) after [#32](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/32), [#48](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/48) and [#55](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/55).
+<!-- Board capture when available: ![Mid-term Jira board](img/jira-v0.1.png) -->
+
+| Epic | Planned for this point | Status (Done / In progress / Not started) |
 |---|---|---|
-| 1 · Weeks 3–6 | Establish the stack and demonstrate adult login, profiles and task assignment. | Initial integration [#32](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/32) and login CI [#34](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/34) |
-| 2 · Weeks 7–9 | Integrate M1–M4 and verify specialist and child access. | [#48](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/48) and [#55](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/55), with later calendar and child-login work in [#61](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/61) and [#85](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/85) |
-| 3 · Week 10 milestone | Build M5–M8, exercise three cross-module flows and target 40% branch coverage. | [#70](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/70), [#78](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/78), [#97](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/97) and [#116](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/116). The three design walkthroughs appear in [SDD section 5](SDD.md#5-critical-flows). |
-| 4 · Weeks 11–12 | Recheck permissions, run a browser flow for each module, target 60% branch coverage and prepare the demo. | [#119](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/119), [#122](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/122) and [#134](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/134), plus the CI results below |
+| M1 | Adult login, roles and child profiles | Done |
+| M2 | Link specialists and revoke access | Done |
+| M3 | Weekly schedule, upcoming activities and child view | In progress |
+| M4 | Assignment, child completion and status refresh | In progress |
 
-The original plan called the checkpoints v0.1, v0.2, v0.3 and v1.0. The following register uses dated merges as evidence. No Git tags were advertised by the remote at the review date.
+**Changes to the plan** — Halil took over M3 from Hanzade and delivered event creation and the weekly calendar ([#49](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/49), [#54](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/54)). Hanzade implemented specialist assignment ([#50](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/50)–[#52](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/52)). The child calendar and task completion flows carried over.
 
-## PMP-3. Integration and change control
+## PMP-4. Progress Review: v0.2
 
-Feature branches use Jira keys. Most feature PRs targeted `develop`, with integration PRs carrying groups of changes to `main`. The log below separates those integration dates from planned sprint boundaries.
+**Jira board screenshot** — Unavailable. The [7 December development snapshot](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/tree/adb64c4f0d4726219285c4dc619bde27faea11ab) is a reference point. The precise Week 10 board state could not be verified.
+<!-- Board capture when available: ![Week 10 Jira board](img/jira-v0.2.png) -->
 
-| Date in 2026 | Integration into main | What became available |
+| Epic | Planned for this point | Status (Done / In progress / Not started) |
 |---|---|---|
-| 1 Nov | [#32](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/32) | Early authentication, profile and task workflows |
-| 14 Nov | [#48](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/48) | Specialist linking, access checks and login CI |
-| 16 Nov | [#55](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/55) | Calendar and specialist assignment work |
-| 17 Dec | [#63](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/63) | Upcoming activities, child calendar tests and interface updates |
-| 19 Dec | [#119](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/119) | Integrated observation, document, task, statistics and AI features |
-| 20 Dec | [#122](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/122) | Gemini response schema and suggestion button fixes |
-| 21 Dec | [#134](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/134) | AI task access rechecks, monthly statistics, feedback and reviewed task creation |
+| M1 | Maintain adult login and profiles | Done |
+| M2 | Maintain specialist access controls | Done |
+| M3 | Complete child calendar and upcoming activities | In progress |
+| M4 | Complete child task workflow | In progress |
+| M5 | Record, edit and filter observations | Not started |
+| M6 | Upload, protect and retrieve documents | In progress |
+| M7 | Calculate weekly task completion | Not started |
+| M8 | Generate role-based weekly summaries | Not started |
 
-For a follow-up change, record the affected KAN ticket, reproduce the issue with synthetic data and include the affected tests in the PR. Review the diff against `develop`. After integration, rerun the full checks and reference the tested commit in the release notes.
+**Changes to the plan** — Document metadata and specialist permissions landed first ([#56](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/56), [#57](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/57)). The remaining calendar flow reached main on 17 December ([#63](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/63)). The 19 December integration ([#119](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/119)) included browser scenarios for tasks, observations, documents, statistics and AI. Week 10 coverage figures were unavailable.
 
-## PMP-4. Verification and release status
+## PMP-5. Progress Review: Final (v1.0)
 
-[CI configuration](../.github/workflows/node.js.yml) runs on pushes and pull requests to `develop` and `main`. The team’s final report records the following results for [run 50749264227](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/actions/runs/50749264227), 21 December 2026.
+**Jira board screenshot** — The board shows 46 cards in Done and zero in To Do, In Progress and In Review.
+
+![Jira board with all 46 cards in Done](img/jira-v1.0.png)
+
+The [21 December release candidate](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/commit/38886a8e31632d994c835ddde73ccb61c285f221) incorporates [#122](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/122) and [#134](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/134).
+
+**Supplementary Jira evidence** — All 149 issues shown in the Summary view are marked Done. These counts apply to their respective views. Neither screenshot establishes the release-day totals or coverage of all subtasks in PMP-2.
+
+![Jira Summary showing 149 of 149 visible issues marked Done](img/jira-final-summary.png)
+
+| Epic | Planned for this point | Status (Done / In progress / Not started) |
+|---|---|---|
+| M1 | Verify adult roles and one-time child login ([#85](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/85)) | Done |
+| M2 | Verify unlinking and removal of stale grants ([#59](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/59)) | Done |
+| M3 | Verify upcoming activities and read-only child calendar ([#60](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/60), [#61](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/61)) | Done |
+| M4 | Verify assignment and child completion ([#86](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/86), [#87](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/87), [#100](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/100)) | Done |
+| M5 | Verify observation editing and access ([#70](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/70), [#72](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/72)) | Done |
+| M6 | Verify upload, preview, download and sharing ([#78](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/78), [#82](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/82)) | Done |
+| M7 | Verify weekly statistics and monthly views ([#116](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/116), [#128](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/128), [#129](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/129)) | Done |
+| M8 | Verify summaries, feedback, dismissal and reviewed task creation ([#97](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/97), [#130](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/130)–[#133](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/133)) | Done |
+
+**Changes to the plan** — Hanzade added child login codes. M8 became a shared effort. Halil implemented providers and suggestions, Özge delivered summary screens and access checks, and Hanzade connected feedback and reviewed task creation. Parents can apply or dismiss suggestions. Optional saving remains incomplete.
+
+**Verification** — The final report cites [CI run 50749264227](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/actions/runs/50749264227). Both suites exceeded the 60% branch coverage target. Browser tests used the mock AI provider.
 
 | Check | Reported result | Evidence |
 |---|---|---|
@@ -74,26 +117,9 @@ For a follow-up change, record the affected KAN ticket, reproduce the issue with
 | Frontend · Vitest and Testing Library | 415 passed, 84.97% branch coverage, lint and build passed | [Frontend job](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/actions/runs/50749264227/job/156602176828) |
 | Browser · Playwright | 26 passed across eight modules | [Browser job](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/actions/runs/50749264227/job/156602640440) |
 
-Both measured branch coverage values exceed the 60% final target. [Jest](../backend/jest.config.cjs) and [Vitest](../frontend/vite.config.js) enforce 40%. A green build alone cannot establish that the final target was met. Review the two coverage reports for each candidate.
+“Done” covers implementation and automated verification. Independent acceptance and publication of a v1.0 tag remain unconfirmed.
 
-### Risk and decision register
+## PMP-6. Retrospective
 
-| Risk | Control and evidence | Follow-up |
-|---|---|---|
-| A specialist retains access after unlinking. | Link checks and document grant cleanup in [#59](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/59). The AI route rechecks the role and records after generation in [#123](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/123). | Exercise unlinking and direct document access with the same session. |
-| Live Gemini output differs from mock output. | On 20 Dec a live request returned HTTP 200 but failed fact validation. [#120](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/120) constrained the response schema. The team then observed a parent summary with source links and a suggestion. | Keep mock CI deterministic. Repeat the live smoke test after provider or model changes using synthetic data. |
-| A suggestion creates a task without the parent's review. | [#94](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/94) opens a draft. [#133](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/133) validates the confirmed assignment through M4. | Verify cancel, invalid input and confirmation in [the browser test](../frontend/e2e/ai-task-review.e2e.js). |
-| An optional control appears ready in the demo. | The parent screen supports Apply and Dismiss. Save has no connected handler in this candidate. | Keep Save out of the demonstrated scope until persistence and tests exist. |
-
-### Handover
-
-The candidate is [38886a8](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/commit/38886a8e31632d994c835ddde73ccb61c285f221). Its tracked files match the integrated `develop` snapshot at `b8ef38d`. The module-to-test map is in [the design document](SDD.md#2-module-design).
-
-Before formal release, the team should record the independent testers’ verdict against the exact commit, link the defect and retest record, attach the peer review and check the demo link from an account outside the team. Record the final tag only after publication. The repository history establishes integration and does not establish independent acceptance.
-
-## PMP-5. Revision history
-
-| Date | Revision |
-|---|---|
-| 19 Dec 2026 | [#96](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/96) recorded the Jira work packages and original ownership. |
-| 30 Dec 2026 | Reconciled the plan with merged work, integration dates, reported CI results and remaining release checks. |
+- **What worked well in using Jira** — Linking KAN tickets to commits made it easy to follow a feature across layers. For example, [#60](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/60) grouped the upcoming activities interface (KAN-113), API (KAN-114) and empty calendar days (KAN-115) in one review.
+- **What we would do differently** — Update epic owners when work changes hands, record carry-over at sprint close and save a dated board screenshot with the tested commit and CI link. Add a live provider check alongside mock tests. The Gemini response issue in [#120](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/pull/120) showed why both checks matter.
