@@ -11,7 +11,7 @@ export default defineConfig({
       include: ['src/**/*.{js,jsx}'],
       exclude: ['src/**/*.test.{js,jsx}', 'src/main.jsx'],
       reporter: ['text-summary', 'lcov', 'json-summary'],
-      thresholds: { branches: 40 },
+      thresholds: { branches: 60 },
     },
   },
   server: {
