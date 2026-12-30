@@ -317,3 +317,16 @@ The following critical flows cover access control, the task lifecycle, and role-
 | Flow 3: Generate a role-based weekly AI summary | FR-M8-01, FR-M8-02, FR-M8-03, FR-M8-05 | **Given** a parent or linked specialist can access a child with records in a selected week, **when** they request a weekly summary, **then** the system generates a summary for their role using accessible records and displays the AI-generated label, covered week and links to source records. **When** the user selects Helpful or Incorrect, **then** the feedback is saved and acknowledged. |
 
 End-to-end test references: [specialist link/unlink](../frontend/e2e/specialist-link-unlink.e2e.js), [task acceptance](../frontend/e2e/task-acceptance.e2e.js), and [AI summary](../frontend/e2e/ai.e2e.js). These flows are representative; the full requirement set is covered by additional tests.
+
+---
+
+## 6. Change Log
+
+The dates and authors below refer to the GitHub commits shown; earlier drafting and other contributions may not be reflected in this abbreviated history.
+
+| Date | Change | By |
+|---|---|---|
+| 2026-10-31 | Added the initial SRS to the repository. ([270459c](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/commit/270459cc7c21968615c625b7b977c8b1df20ddee)) | Özge Yuva (ozgeyuva) |
+| 2026-11-15 | Added the use case diagram. ([b4762df](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/commit/b4762df0655c74810dbd0c6b1580aeffe0782632)) | Hanzade Coşan (hanzadecosan) |
+| 2026-12-30 | Added three critical flows and Given/When/Then acceptance criteria. ([bdc76cc](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/commit/bdc76cce43303c5949a61fd34ba756192eaa16a1)) | Özge Yuva (ozgeyuva) |
+| 2026-12-30 | Updated the SRS version and last-updated date. ([60f54ed](https://github.com/ozgeyuva/SENG383---AI-Assisted-Child-Development-Platform/commit/60f54ed9836000c1d2a0b8d569ac298d57a62ff5)) | Özge Yuva (ozgeyuva) |
