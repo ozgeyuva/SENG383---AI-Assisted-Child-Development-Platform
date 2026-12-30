@@ -303,3 +303,17 @@ flowchart LR
 
     style Lumi fill:#ffffff,stroke:#64748b,stroke-width:2px,color:#111827
 ```
+
+---
+
+## 4. Critical Flows and Acceptance Criteria
+
+The following critical flows cover access control, the task lifecycle, and role-based AI summaries. Each is exercised by an existing Playwright end-to-end test. The AI end-to-end test uses the deterministic mock provider.
+
+| Flow | Related requirements | Acceptance criteria |
+|---|---|---|
+| Flow 1: Link and unlink a specialist | FR-M1-07, FR-M2-01, FR-M2-03, FR-M2-04, FR-M2-05 | **Given** a parent owns a child profile and a specialist has a registered account, **when** the parent links the specialist using their email and type, **then** the specialist can see and access the linked child's profile. **Given** the specialist is linked, **when** the parent confirms removal, **then** the child no longer appears in the specialist's linked-children list and a subsequent request for the same child profile is rejected with HTTP 403. |
+| Flow 2: Assign and complete a task | FR-M1-10, FR-M1-11, FR-M4-01, FR-M4-03, FR-M4-04 | **Given** a parent or linked specialist and an accessible child, **when** the adult assigns a task with its required details, **then** it is created with Not Started status. **Given** the child signs in using a valid child login code, **when** the child marks the assigned task completed, **then** the child and assigner see the Completed status and the completion is saved with a timestamp. |
+| Flow 3: Generate a role-based weekly AI summary | FR-M8-01, FR-M8-02, FR-M8-03, FR-M8-05 | **Given** a parent or linked specialist can access a child with records in a selected week, **when** they request a weekly summary, **then** the system generates a summary for their role using accessible records and displays the AI-generated label, covered week and links to source records. **When** the user selects Helpful or Incorrect, **then** the feedback is saved and acknowledged. |
+
+End-to-end test references: [specialist link/unlink](../frontend/e2e/specialist-link-unlink.e2e.js), [task acceptance](../frontend/e2e/task-acceptance.e2e.js), and [AI summary](../frontend/e2e/ai.e2e.js). These flows are representative; the full requirement set is covered by additional tests.
