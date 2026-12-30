@@ -2,8 +2,8 @@
 
 **Team name:** Golden Trio  
 **System name:** Lumi — AI-Assisted Child Development Platform  
-**Version:** ☒ First version (Week 6) ☐ Final (Week 10)  
-**Last updated:** 2026-10-26
+**Version:** ☒ Last version (Week 14) 
+**Last updated:** 2026-12-30
 
 ---
 
